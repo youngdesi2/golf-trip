@@ -48,6 +48,9 @@ select { background:var(--turf2); border:1px solid var(--rule); border-radius:3p
 .lab-row { padding:14px 0; border-top:1px solid var(--rule); } .lab-row:first-child { border-top:0; }
 .lab-h { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; margin-bottom:8px; } .lab-h b { font-family:var(--display); font-weight:800; font-size:20px; text-transform:uppercase; } .lab-h span { color:var(--muted); font-size:14px; }
 .lab-c { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .lab-c input[type=range] { width:110px; accent-color:var(--flag); }
+.lib-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-top:1px solid var(--rule); } .lib-row:first-of-type { border-top:0; }
+.lib-t { flex:1; min-width:0; font-size:15px; } .lib-t small { margin-left:8px; font-family:var(--mono); font-size:11px; color:var(--muted); }
+.lib-row select { max-width:150px; }
 .filebtn { display:inline-block; cursor:pointer; margin:0; } .btn:disabled { opacity:.4; cursor:default; }
 .note { font-family:var(--mono); font-size:12px; color:var(--muted); }
 .panel { background:var(--turf2); border:1px solid var(--rule); border-radius:3px; padding:18px; }
@@ -269,6 +272,9 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   <h2>Sound lab</h2>
   <p class="sub">Every moment in the reveal is a slot. Load a real recording into any slot, hit <b>&#9654; Your file</b> to hear it, then switch it to <b>Use file</b> and run a pick to hear it in the show. Files stay in this browser. The built-in sounds are only a placeholder: real recordings will always sound better.</p>
   <div class="panel" id="labList"></div>
+  <h2 style="margin-top:40px">Sound library</h2>
+  <p class="sub">Real recordings from <a href="https://mixkit.co/free-sound-effects/" target="_blank" rel="noopener" style="color:var(--chalk)">Mixkit</a> (free license, no attribution required). Tap &#9654; to hear one, then pick a slot in <b>Use in&hellip;</b> to drop it into the show. Then run a pick on the first tab to hear it in context.</p>
+  <div class="panel" id="libBox"></div>
   <p class="note" style="margin-top:12px">Look for: cinematic impact / boom, stadium crowd roar, brass stab / braam, snare roll build-up, riser. Do not use actual NFL or ESPN audio.</p>
 </section>
 </main>
@@ -413,6 +419,19 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
       n.connect(bp).connect(g).connect(o); n.start(t); n.stop(t + dur + .1);
     });
   };
+  /* club / DJ horn: short stuttering blasts that dive in pitch, "bew bew bew bew", then one long one */
+  SND.club = (ctx, d, t, p = 1) => {
+    const o = bus(ctx, d, .25), ws = ctx.createWaveShaper(); ws.curve = clip(1.6);
+    const lp = filt(ctx, 'lowpass', 3200, .8); ws.connect(lp).connect(o);
+    [[0, .15], [.26, .15], [.52, .15], [.78, .15], [1.1, .7]].forEach(([dt, du], k) => {
+      const base = k === 4 ? 392 : 440, g = gain(ctx);
+      [[1, 'sawtooth', -7], [1.5, 'sawtooth', 6], [2, 'square', 0]].forEach(([m, ty, c]) => {
+        const x = osc(ctx, ty, base * m * 2.1, t + dt, du + .06); x.frequency.exponentialRampToValueAtTime(base * m, t + dt + .07); x.detune.value = c; x.connect(g);
+      });
+      g.gain.setValueAtTime(.0001, t + dt); g.gain.exponentialRampToValueAtTime(.085 * p, t + dt + .012); g.gain.setValueAtTime(.085 * p, t + dt + du - .03); g.gain.exponentialRampToValueAtTime(.0001, t + dt + du + .04);
+      g.connect(ws);
+    });
+  };
   /* a muted, air-out-of-the-tire slump for Mr. Irrelevant */
   SND.irr = (ctx, d, t) => {
     const o = bus(ctx, d, .3), s = osc(ctx, 'sawtooth', 300, t, 1.6), f = filt(ctx, 'lowpass', 1400), g = gain(ctx);
@@ -427,6 +446,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     { id: 'hit1',   name: 'Name drop 1',       when: 'The first name slams in',                           synth: (c, d, t) => SND.impact(c, d, t, .9) },
     { id: 'hit2',   name: 'Name drop 2',       when: 'The last name slams in: the big one',               synth: (c, d, t) => SND.impact(c, d, t, 1.15) },
     { id: 'stab',   name: 'Big stab',          when: 'The card lands and the photo appears',              synth: (c, d, t) => SND.stab(c, d, t, 1.9, 1) },
+    { id: 'club',   name: 'Club horn',         when: 'Card landing: the "bew bew bew bew" stutter',      synth: SND.club },
     { id: 'crowd',  name: 'Crowd',             when: 'Right after the card lands',                        synth: SND.crowd },
     { id: 'whoosh', name: 'Whoosh',            when: 'The nickname swoosh, and the card flying to the board', synth: SND.whoosh },
     { id: 'land',   name: 'Board slot fill',   when: 'The card settles into the board',                   synth: (c, d, t) => SND.impact(c, d, t, .4) },
@@ -448,6 +468,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   function play(id, source) {
     if (!AC) return;
     const u = USER[id], slot = SLOTS.find((x) => x.id === id);
+    if (!source && u && u.mode === 'off') return;
     try {
       if (u && u.buf && (source === 'file' || (source !== 'synth' && u.mode === 'file'))) {
         const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = u.buf; g.gain.value = u.gain; b.connect(g).connect(master); b.start();
@@ -464,47 +485,78 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   };
   window.__SND = SLOTS.map((x) => x.id);
 
-  /* ---- Sound lab: load recorded files into slots (kept in this browser with IndexedDB) ---- */
+  /* ---- Sound lab: recorded files and the library (files are kept in this browser with IndexedDB) ---- */
+  const LIBMETA = [["462", "Huge crowd cheering victory", 8.0, "Crowd and cheering"], ["3022", "Stadium joy shouting crowd", 8.0, "Crowd and cheering"], ["363", "Stadium chaotic loud applause, drums and chants", 8.0, "Crowd and cheering"], ["459", "Male crowd cheering short", 4.4, "Crowd and cheering"], ["457", "Male crowd cheering and whistling", 8.0, "Crowd and cheering"], ["610", "Cheering crowd loud whistle", 8.0, "Crowd and cheering"], ["2111", "Crowd at the stadium", 5.3, "Crowd and cheering"], ["2110", "Crowd yelling at stadium", 6.4, "Crowd and cheering"], ["520", "Weak club intro cheering", 8.0, "Crowd and cheering"], ["438", "Crowd chanting at stadium", 8.0, "Crowd and cheering"], ["436", "Whistling stadium crowd", 8.0, "Crowd and cheering"], ["724", "Cinematic trailer apocalypse horn", 8.0, "Horns and brass"], ["713", "Horns of vengeance", 8.0, "Horns and brass"], ["631", "Grand brass fanfare", 5.4, "Horns and brass"], ["722", "Successful horns fanfare", 3.2, "Horns and brass"], ["2289", "Warfare horn", 5.0, "Horns and brass"], ["1647", "Basketball buzzer", 4.0, "Sirens and buzzers"], ["941", "Ice hockey sports buzzer", 4.0, "Sirens and buzzers"], ["1649", "Siren tone", 2.5, "Sirens and buzzers"], ["1643", "Police siren US", 1.9, "Sirens and buzzers"], ["566", "Drum Roll", 6.0, "Drums and build-ups"], ["577", "Tension and suspense drum roll", 8.0, "Drums and build-ups"], ["2902", "Movie impact intro presentation", 6.0, "Impacts and other"], ["567", "Tribal ritual drums", 8.0, "Drums and build-ups"], ["490", "Human single heart beat", 1.1, "Impacts and other"], ["973", "Party sad horn", 2.0, "Impacts and other"]];  // [id, title, seconds, category]. The audio itself is not stored in the repo (license).
   const idb = () => new Promise((res, rej) => { try { const r = indexedDB.open('draftnight-sounds', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
-  async function saveSlot(id) { try { const db = await idb(), u = USER[id]; db.transaction('s', 'readwrite').objectStore('s').put(u ? { raw: u.raw, gain: u.gain, mode: u.mode, name: u.name } : undefined, id); } catch (e) { /* storage unavailable: session only */ } }
+  async function saveSlot(id) { try { const db = await idb(), u = USER[id]; db.transaction('s', 'readwrite').objectStore('s').put(u ? { raw: u.raw, gain: u.gain, mode: u.mode, name: u.name } : undefined, id); } catch (e) { /* storage unavailable: this visit only */ } }
   async function restoreSaved() {
     try {
       const db = await idb();
       for (const sl of SLOTS) {
         const rec = await new Promise((r) => { const q = db.transaction('s').objectStore('s').get(sl.id); q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
-        if (rec && rec.raw) { try { USER[sl.id] = { raw: rec.raw, gain: rec.gain ?? 1, mode: rec.mode || 'file', name: rec.name, buf: await AC.decodeAudioData(rec.raw.slice(0)) }; } catch (e) { /* skip a file that will not decode */ } }
+        if (!rec) continue;
+        const u = { raw: rec.raw, gain: rec.gain ?? 1, mode: rec.mode || 'synth', name: rec.name };
+        if (rec.raw) { try { u.buf = await AC.decodeAudioData(rec.raw.slice(0)); } catch (e) { /* skip a file that will not decode */ } }
+        USER[sl.id] = u;
       }
       drawLab();
     } catch (e) { /* no storage */ }
   }
+  const modeOf = (u) => (!u ? 'synth' : u.mode === 'file' && !u.buf ? 'synth' : u.mode);
   async function loadFile(id, file) {
-    audio();
-    const raw = await file.arrayBuffer();
+    audio(); const raw = await file.arrayBuffer();
     try { const buf = await AC.decodeAudioData(raw.slice(0)); USER[id] = { raw, buf, gain: USER[id]?.gain ?? 1, mode: 'file', name: file.name }; saveSlot(id); drawLab(); play(id, 'file'); }
     catch (e) { alert('That file could not be read as audio. Try an MP3, WAV or M4A.'); }
   }
   function drawLab() {
     $('labList').innerHTML = SLOTS.map((sl) => {
-      const u = USER[sl.id], hasFile = !!(u && u.buf);
+      const u = USER[sl.id], has = !!(u && u.buf), m = modeOf(u);
+      const pr = (v) => `aria-pressed="${m === v}"`;
       return `<div class="lab-row" data-id="${sl.id}"><div class="lab-h"><b>${sl.name}</b><span>${sl.when}</span></div>
         <div class="lab-c"><button class="btn ghost sm" data-a="synth">&#9654; Built-in</button>
-        <button class="btn ghost sm" data-a="file" ${hasFile ? '' : 'disabled'}>&#9654; Your file</button>
+        <button class="btn ghost sm" data-a="file" ${has ? '' : 'disabled'}>&#9654; Your file</button>
         <label class="btn ghost sm filebtn">Load file<input type="file" accept="audio/*" data-a="load" hidden></label>
-        <span class="seg"><button data-a="mode" data-v="synth" aria-pressed="${!hasFile || u.mode !== 'file'}">Use built-in</button><button data-a="mode" data-v="file" aria-pressed="${hasFile && u.mode === 'file'}" ${hasFile ? '' : 'disabled'}>Use file</button></span>
-        <input type="range" min="0" max="150" value="${Math.round((u?.gain ?? 1) * 100)}" data-a="gain" aria-label="Level" ${hasFile ? '' : 'disabled'}>
-        <span class="note">${hasFile ? esc(u.name) : 'no file loaded'}</span>
-        ${hasFile ? '<button class="btn ghost sm" data-a="clear">Remove</button>' : ''}</div></div>`;
+        <span class="seg"><button data-a="mode" data-v="synth" ${pr('synth')}>Built-in</button><button data-a="mode" data-v="file" ${pr('file')} ${has ? '' : 'disabled'}>File</button><button data-a="mode" data-v="off" ${pr('off')}>Off</button></span>
+        <input type="range" min="0" max="150" value="${Math.round((u?.gain ?? 1) * 100)}" data-a="gain" aria-label="Level" ${has ? '' : 'disabled'}>
+        <span class="note">${has ? esc(u.name) : 'no file loaded'}</span>${has ? '<button class="btn ghost sm" data-a="clear">Remove</button>' : ''}</div></div>`;
     }).join('');
   }
   $('labList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]'); if (!b || b.type === 'file') return; const id = b.closest('.lab-row').dataset.id, a = b.dataset.a; audio();
     if (a === 'synth') play(id, 'synth'); else if (a === 'file') play(id, 'file');
-    else if (a === 'mode') { if (USER[id]) { USER[id].mode = b.dataset.v; saveSlot(id); drawLab(); } }
+    else if (a === 'mode') { if (b.dataset.v === 'file' && !(USER[id] && USER[id].buf)) return; USER[id] = USER[id] || { gain: 1 }; USER[id].mode = b.dataset.v; saveSlot(id); drawLab(); }
     else if (a === 'clear') { delete USER[id]; saveSlot(id); drawLab(); }
   });
   $('labList').addEventListener('change', (e) => { const i = e.target.closest('[data-a="load"]'); if (i && i.files[0]) loadFile(i.closest('.lab-row').dataset.id, i.files[0]); });
   $('labList').addEventListener('input', (e) => { const i = e.target.closest('[data-a="gain"]'); if (i) { const id = i.closest('.lab-row').dataset.id; if (USER[id]) { USER[id].gain = i.value / 100; saveSlot(id); } } });
   drawLab();
+
+  /* ---- Library: real recordings to audition and drop into slots ---- */
+  const libCache = {}; let libNow = null;
+  async function libGet(id) {
+    if (libCache[id]) return libCache[id];
+    const bin = atob(window.__LIB[id]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const raw = u8.buffer; return (libCache[id] = { raw, buf: await AC.decodeAudioData(raw.slice(0)) });
+  }
+  async function libPlay(id) {
+    audio(); if (libNow) { try { libNow.stop(); } catch (e) { /* already stopped */ } }
+    const x = await libGet(id), s = AC.createBufferSource(); s.buffer = x.buf; s.connect(master); s.start(); libNow = s;
+  }
+  async function libAssign(slot, id) {
+    audio(); const x = await libGet(id), m = LIBMETA.find((q) => q[0] === id);
+    USER[slot] = { raw: x.raw, buf: x.buf, gain: 1, mode: 'file', name: m[1] }; saveSlot(slot); drawLab(); play(slot, 'file');
+  }
+  function drawLib() {
+    const box = $('libBox');
+    if (!window.__LIB) { box.innerHTML = '<p class="note">The sound library is not bundled in this copy. Open the private preview link to see it, or load your own files above.</p>'; return; }
+    const cats = [...new Set(LIBMETA.map((m) => m[3]))];
+    box.innerHTML = cats.map((c) => `<div class="lib-cat"><div class="note" style="margin:14px 0 6px">${c.toUpperCase()}</div>` + LIBMETA.filter((m) => m[3] === c).map((m) =>
+      `<div class="lib-row" data-lib="${m[0]}"><button class="btn ghost sm" data-l="play">&#9654;</button><span class="lib-t">${esc(m[1])}<small>${m[2]}s</small></span>
+       <select data-l="assign" aria-label="Use in slot"><option value="">Use in&hellip;</option>${SLOTS.map((sl) => `<option value="${sl.id}">${sl.name}</option>`).join('')}</select></div>`).join('') + '</div>').join('');
+  }
+  $('libBox').addEventListener('click', (e) => { const b = e.target.closest('[data-l="play"]'); if (b) libPlay(b.closest('.lib-row').dataset.lib); });
+  $('libBox').addEventListener('change', (e) => { const sel = e.target.closest('[data-l="assign"]'); if (sel && sel.value) { libAssign(sel.value, sel.closest('.lib-row').dataset.lib); sel.value = ''; } });
+  drawLib();
 
   /* ---------- TABS + GATE ---------- */
   $('enter').addEventListener('click', () => { audio(); play('land'); $('gate').classList.add('out'); });
@@ -619,7 +671,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
       $('stcard').classList.add('go'); $('stcard').querySelector('.card').classList.add('go');
       $('rays').classList.add('on'); flash();
       if (irr) { play('irr'); burst(.75, .5, ['#b9b293', '#8a8468'], 26, .6); }
-      else { play('stab'); if (first) at(550, () => play('stab')); play('crowd'); burst(.75, .5, [tc, '#fff', '#f4c95d'], first ? 150 : 90, first ? 1.4 : 1); shake(1.2); }
+      else { play('stab'); play('club'); if (first) { at(550, () => play('stab')); at(1700, () => play('club')); } play('crowd'); burst(.75, .5, [tc, '#fff', '#f4c95d'], first ? 150 : 90, first ? 1.4 : 1); shake(1.2); }
       const hv = $('stcard').querySelector('.hv'); if (hv && !reduce) { const target = p.hcp, t0 = performance.now(); (function s(t) { const k = Math.min(1, (t - t0) / 900); hv.textContent = (target * (1 - Math.pow(1 - k, 3))).toFixed(1); if (k < 1) requestAnimationFrame(s); })(t0); }
       if (first || irr) { $('stamp').textContent = first ? 'First overall' : 'Mr. Irrelevant'; $('stamp').classList.toggle('dull', irr); at(900, () => $('stamp').classList.add('go')); }
     });
