@@ -236,3 +236,53 @@ test('scenes: commissioner-only, and only the ones that belong to the current st
   }
   for (const name of ['rosters', 'closing', 'countdown']) assert.equal((await r.commish({ type: 'scene', name })).body.draft.scene, name);
 });
+
+test('"the pick is in": the clock stops, nothing auto-picks, the pick lands normally', async () => {
+  const r = await room();
+  await goLive(r, 'blue');
+  r.advance(15_000);
+  assert.equal(code(await r.green({ type: 'pickIsIn' })), 'NOT_YOUR_TURN');
+  assert.equal(code(await r.spec({ type: 'pickIsIn' })), 'NOT_YOUR_TURN');
+  const locked = await r.blue({ type: 'pickIsIn' });
+  ok(locked);
+  assert.equal(locked.body.draft.clockLocked, true);
+  assert.equal(locked.body.draft.deadline, null);
+  assert.equal(locked.body.draft.remainingMs, 45_000);
+  assert.equal(locked.body.events[0].type, 'pick-is-in');
+  assert.equal((await r.blue({ type: 'pickIsIn' })).body.events.length, 0, 'calling it twice is harmless');
+  r.advance(10 * 60_000);
+  assert.equal((await r.spec({ type: 'tick' })).body.draft.picks.length, 0, 'a locked clock never auto-picks');
+  const pick = await r.blue({ type: 'pick', playerId: r.ids[4], overall: 1 });
+  ok(pick);
+  assert.equal(pick.body.draft.clockLocked, false);
+  assert.ok(pick.body.draft.deadline, 'the next pick has a fresh clock');
+});
+
+test('locked clock survives pause and resume, and undo unlocks it', async () => {
+  const r = await room();
+  await goLive(r);
+  await r.commish({ type: 'pickIsIn' });
+  ok(await r.commish({ type: 'pause' }));
+  const resumed = await r.commish({ type: 'resume' });
+  assert.equal(resumed.body.draft.clockLocked, true);
+  assert.equal(resumed.body.draft.deadline, null);
+  ok(await r.commish({ type: 'pick', playerId: r.ids[0], overall: 1 }));
+  await r.green({ type: 'pickIsIn' });
+  const undo = await r.commish({ type: 'undo' });
+  assert.equal(undo.body.draft.clockLocked, false);
+  assert.ok(undo.body.draft.deadline);
+});
+
+test('commissioner can set who picks first with no coin flip', async () => {
+  const r = await room();
+  await r.commish({ type: 'stage', to: 'lobby' });
+  await r.commish({ type: 'stage', to: 'coinflip' });
+  assert.equal(code(await r.blue({ type: 'setFirstPick', team: 'blue' })), 'FORBIDDEN');
+  assert.equal(code(await r.commish({ type: 'setFirstPick', team: 'red' })), 'INVALID');
+  const set = await r.commish({ type: 'setFirstPick', team: 'green' });
+  assert.equal(set.body.draft.firstPickTeam, 'green');
+  assert.equal(set.body.draft.flip, null);
+  assert.equal(code(await r.commish({ type: 'setFirstPick', team: 'blue' })), 'ALREADY_SET');
+  const live = await r.commish({ type: 'start' });
+  assert.equal(live.body.draft.onClock.team, 'green');
+});

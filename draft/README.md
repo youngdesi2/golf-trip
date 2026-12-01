@@ -13,7 +13,7 @@ scripts/  simulate.js runs a whole draft locally
 
 ```
 cd draft
-npm test             # 21 tests
+npm test             # 24 tests
 npm run simulate     # a full 18-pick draft in the terminal
 ```
 

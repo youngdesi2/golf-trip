@@ -10,8 +10,8 @@ export function fakePlayers(n = 20) {
     isCaptain: i < 2,
     handicapIndex: Math.round((4 + ((i * 7) % 22) + i / 10) * 10) / 10,
     ghin: `00${1000 + i}`, showGhin: false,
-    hometown: 'Demo City', strengths: ['Driver'], weakness: 'Putting',
-    ratings: { driving: 50 + ((i * 11) % 45), irons: 55 + ((i * 5) % 40), short: 40 + ((i * 13) % 50), putting: 45 + ((i * 3) % 50), clutch: 50 + ((i * 17) % 45), vibes: 60 + ((i * 7) % 39) },
+    hometown: 'Demo City', homeCourse: 'Demo Pines', strengths: ['Driver'], weakness: 'Putting',
+    knownFor: 'Placeholder fact', hotTake: 'Placeholder hot take.', walkUpSong: 'Placeholder Song, Demo Artist',
   }));
 }
 

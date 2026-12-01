@@ -15,10 +15,14 @@ A live sports-style draft, run on Zoom with Desi sharing his screen, that makes 
 | Data privacy | Player data lives in the **private backend**, not the public repo. Repo contains only fake fixtures |
 | Rehearsals | As many as possible. Rehearsal mode with fake players is a first-class feature |
 | Mr. Irrelevant | Yes. Pick 18 gets its own moment |
-| Pick clock | Live clock with a heartbeat in the final seconds |
+| Clock feel | Live clock with a heartbeat and red vignette pulse in the final 10 seconds |
 | Draft report card | **No** |
 | Closing | Roster reveal, then a short video montage, then a live countdown to the trip |
-| Coin flip | See 4. Desi asked what it is for |
+| Who picks first | Normally last year's winning captain, set directly by the commissioner (`setFirstPick`). The coin flip stays built in as the alternative |
+| Pick clock | 60 seconds by default, configurable any time, plus a **"The pick is in"** button that stops the clock and goes straight to the reveal |
+| Ratings | **None.** No 0 to 99 scores anywhere. Cards show facts and personality only |
+| Missing players | We use fake names for testing until the real 6 are known |
+| Backend | Not a concern for now. Focus is the screens, animations and sounds (the mockup) |
 
 ## 3. Run of show
 1. **Lobby.** "Enter the draft" button (browsers block sound until a click). Live count of who is connected.
@@ -31,8 +35,8 @@ A live sports-style draft, run on Zoom with Desi sharing his screen, that makes 
 
 Every scene is controlled by the commissioner and synced from the server, so Zoom and phones play the same moment together.
 
-## 4. The coin flip
-It decides which team gets pick 1. In a snake draft that team gets picks 1, 4, 5, 8, 9, 12, 13, 16, 17 and the other team gets 2, 3, 6, 7, 10, 11, 14, 15, 18. It is the one fair, random moment, and it is also a good bit of theater: two captains calling it live. Two policies are built in:
+## 4. Who picks first, and the coin flip
+The commissioner can set who picks first directly (for example, last year's winning captain). The coin flip is the alternative. It decides which team gets pick 1. In a snake draft that team gets picks 1, 4, 5, 8, 9, 12, 13, 16, 17 and the other team gets 2, 3, 6, 7, 10, 11, 14, 15, 18. It is the one fair, random moment, and it is also a good bit of theater: two captains calling it live. Two policies are built in:
 - `winner-chooses` (default): the winner decides to pick first or second. More drama, and a real strategic choice (first pick vs the back-to-back picks 2 and 3).
 - `winner-picks-first`: the flip sets the order directly.
 
@@ -64,10 +68,9 @@ The engine is plain JavaScript with **no AWS code in it**. AWS is a thin adapter
 
 ## 6. Data model **[built]**
 All in `draft/engine/`. Players are referenced everywhere by stable slug id.
-- **Profile** (`schema.js`): id, name, nickname, photo (storage key), handicapIndex, hometown, homeCourse, strengths, weakness, hotTake, walkUpSong, knownFor, quote, bio, ratings (driving, irons, short, putting, clutch, vibes, each 0 to 99, for show only). GHIN is optional, stored privately, and **never** returned unless `showGhin` is true. Missing fields render gracefully. The commissioner sees a "missing: photo, handicapIndex" list.
+- **Profile** (`schema.js`): id, name, nickname, photo (storage key), handicapIndex, hometown, homeCourse, strengths, weakness, hotTake, walkUpSong, knownFor, quote, bio. No ratings. GHIN is optional, stored privately, and **never** returned unless `showGhin` is true. Missing fields render gracefully. The commissioner sees a "missing: photo, handicapIndex" list.
 - **Draft state** (`draft.js`): status (setup, lobby, intro, coinflip, live, paused, complete), scene, firstPickTeam, order (18 slots), picks (append-only, with an `undone` flag), currentOverall, deadline (server time), remainingMs when paused, queues, flip. Rosters, who is on the clock and the available pool are all **derived**, never stored twice.
-- **Events** (append-only): configure, stage, scene, coinflip, order, start, pick, autopick, pause, resume, clock-reset, undo, queue, reset, complete. Each carries a sequence number, so a client that drops can catch up with `?after=<seq>`. Pick events include the sting type and an `mrIrrelevant` flag.
-- **Card tier**: gold, silver, bronze from the average rating, for the reveal look.
+- **Events** (append-only): configure, stage, scene, coinflip, order, start, pick, pick-is-in, autopick, pause, resume, clock-reset, undo, queue, reset, complete. Each carries a sequence number, so a client that drops can catch up with `?after=<seq>`. Pick events include the sting type and an `mrIrrelevant` flag.
 
 ## 7. Rules enforced on the server **[built, 21 tests]**
 - Only the captain of the team on the clock, or the commissioner, can pick. Only the commissioner pauses, undoes, skips, resets, flips and runs scenes.
@@ -104,10 +107,8 @@ WebSocket (**[next]**): client sends `subscribe` with its token; server pushes `
 | Parallel | Hype video, captain stingers, closing montage (Desi and Claude) | open |
 
 ## 11. Open questions
-1. Coin flip policy: `winner-chooses` (my pick) or `winner-picks-first`?
-2. Pick clock length (60s default) and the auto-pick rule (captain queue then lowest handicap). OK?
-3. Do the 0 to 99 ratings show on the card, and who sets them?
-4. 6 players are still unnamed. We need all 20 to rehearse with the real pool.
-5. Roughly when is the draft?
-6. AWS: OK to deploy from your machine with a one-time `sam deploy`? (I cannot sign requests to your AWS account from here.)
-7. What does the **skip** button mean to you? Built as "spend the clock now with an auto-pick". The alternative is "give the team more time".
+1. Card and reveal mockup (`draft/mock/cards.html`): which parts are right, which are too much, what is missing?
+2. Auto-pick when the clock expires: lowest handicap (current), random, or captain's ranked list first (also built). OK?
+3. Is a full reveal of about 12 seconds right for the early picks, with the shorter "quick" version for later rounds?
+4. Which photos can the guys supply, and what should the placeholder look like until then?
+5. Screens still to mock: lobby, captain entrances, coin flip / who-picks-first, draft board, roster reveal, closing and countdown.

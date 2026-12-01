@@ -37,7 +37,7 @@ export function createDraft({ id = 'main', captains, poolIds, secondsPerPick = 6
     poolIds: [...poolIds], secondsPerPick, graceMs, coinFlipPolicy, autoPick: { ...autoPick },
     queues: { blue: [], green: [] },
     flip: null, firstPickTeam: null, order: [], scene: null,
-    picks: [], currentOverall: null, deadline: null, remainingMs: null,
+    picks: [], currentOverall: null, deadline: null, remainingMs: null, clockLocked: false,
     createdAt: t, updatedAt: t,
   };
 }
@@ -66,7 +66,7 @@ export function getView(s, now = 0) {
     order: s.order, picks: effectivePicks(s), totalPicks: s.order.length,
     currentOverall: s.currentOverall,
     onClock: slot && { ...slot, captainId: s.teams[slot.team].captainId },
-    deadline: s.deadline, remainingMs: s.remainingMs,
+    deadline: s.deadline, remainingMs: s.remainingMs, clockLocked: s.clockLocked,
     rosters: rosters(s), available: availableIds(s),
   };
 }
@@ -130,12 +130,13 @@ function recordPick(c, team, playerId, { auto, by, via }) {
     rosterSize: rosters(s)[team].length,
   });
   if (effectivePicks(s).length >= last) {
-    s.status = 'complete'; s.currentOverall = null; s.deadline = null; s.remainingMs = null;
+    s.status = 'complete'; s.currentOverall = null; s.deadline = null; s.remainingMs = null; s.clockLocked = false;
     emit('complete', { picks: effectivePicks(s).length });
   } else {
     s.currentOverall = overall + 1;
     s.deadline = now + clockMs(s);
     s.remainingMs = null;
+    s.clockLocked = false;
   }
 }
 
@@ -218,6 +219,28 @@ const HANDLERS = {
     setOrder(s, cmd.first, emit);
   },
 
+  /** Commissioner sets who picks first directly, with no coin flip (for example, last year's winning captain). */
+  setFirstPick({ s, cmd, role, emit }) {
+    if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can set the pick order');
+    if (s.status !== 'coinflip') return fail('BAD_STATE', 'Set the order at the coinflip stage');
+    if (s.firstPickTeam) return fail('ALREADY_SET', 'The order is already set');
+    if (!TEAMS.includes(cmd.team)) return fail('INVALID', 'team must be "blue" or "green"');
+    setOrder(s, cmd.team, emit);
+  },
+
+  /**
+   * "The pick is in." The captain on the clock (or the commissioner) calls it. The clock stops and cannot
+   * auto-pick, every screen goes to the suspense beat, and the pick itself follows as normal.
+   */
+  pickIsIn({ s, role, now, emit }) {
+    if (s.status !== 'live') return fail('NOT_LIVE', 'Nothing is on the clock');
+    const slot = slotFor(s, s.currentOverall);
+    if (!isCommish(role) && captainTeam(role) !== slot.team) return fail('NOT_YOUR_TURN', `It is ${slot.team}'s pick`);
+    if (s.clockLocked) return { noop: true };
+    s.remainingMs = Math.max(0, s.deadline - now); s.deadline = null; s.clockLocked = true;
+    emit('pick-is-in', { overall: slot.overall, team: slot.team, remainingMs: s.remainingMs });
+  },
+
   start({ s, role, now, emit }) {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can start the draft');
     if (s.status !== 'coinflip' || !s.firstPickTeam) return fail('BAD_STATE', 'Set the pick order first');
@@ -264,14 +287,16 @@ const HANDLERS = {
   pause({ s, role, now, emit }) {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can pause');
     if (s.status !== 'live') return fail('BAD_STATE', 'The draft is not live');
-    s.remainingMs = Math.max(0, s.deadline - now); s.deadline = null; s.status = 'paused';
+    if (!s.clockLocked) s.remainingMs = Math.max(0, s.deadline - now);
+    s.deadline = null; s.status = 'paused';
     emit('pause', { remainingMs: s.remainingMs });
   },
 
   resume({ s, role, now, emit }) {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can resume');
     if (s.status !== 'paused') return fail('BAD_STATE', 'The draft is not paused');
-    s.deadline = now + s.remainingMs; s.remainingMs = null; s.status = 'live';
+    if (!s.clockLocked) { s.deadline = now + s.remainingMs; s.remainingMs = null; }
+    s.status = 'live';
     emit('resume', {});
   },
 
@@ -279,7 +304,8 @@ const HANDLERS = {
   resetClock({ s, role, now, emit }) {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can reset the clock');
     if (!['live', 'paused'].includes(s.status)) return fail('NOT_LIVE', 'Nothing is on the clock');
-    if (s.status === 'live') s.deadline = now + clockMs(s); else s.remainingMs = clockMs(s);
+    s.clockLocked = false;
+    if (s.status === 'live') { s.deadline = now + clockMs(s); s.remainingMs = null; } else s.remainingMs = clockMs(s);
     emit('clock-reset', {});
   },
 
@@ -288,7 +314,7 @@ const HANDLERS = {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can undo');
     const last = [...effectivePicks(s)].pop();
     if (!last || !['live', 'paused', 'complete'].includes(s.status)) return fail('NOTHING_TO_UNDO', 'There is no pick to undo');
-    last.undone = true;
+    last.undone = true; s.clockLocked = false;
     s.currentOverall = last.overall;
     if (s.status === 'complete') { s.status = 'live'; s.scene = null; }
     if (s.status === 'live') { s.deadline = now + clockMs(s); s.remainingMs = null; } else s.remainingMs = clockMs(s);
@@ -311,7 +337,7 @@ const HANDLERS = {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can reset');
     for (const p of s.picks) p.undone = true;
     s.status = 'lobby'; s.scene = null; s.flip = null; s.firstPickTeam = null; s.order = [];
-    s.currentOverall = null; s.deadline = null; s.remainingMs = null; s.queues = { blue: [], green: [] };
+    s.currentOverall = null; s.deadline = null; s.remainingMs = null; s.clockLocked = false; s.queues = { blue: [], green: [] };
     emit('reset', {});
   },
 };
