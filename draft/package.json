@@ -1,0 +1,10 @@
+{
+  "name": "golf-trip-draft",
+  "private": true,
+  "type": "module",
+  "description": "Draft Night engine, storage and API layers. Plain ES modules, no dependencies, no build step. Runs in Node (Lambda, tests) and in browsers (static hosting).",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "simulate": "node scripts/simulate.js"
+  }
+}

@@ -1,0 +1,113 @@
+# Draft Night: spec v2
+
+Supersedes v1 (the uploaded `SPEC.md`). Decisions from Desi are folded in. Status of each piece is marked **[built]**, **[next]** or **[later]**.
+Branch: `draft-night`. The live site on `main` is untouched until we merge.
+
+## 1. The vision
+A live sports-style draft, run on Zoom with Desi sharing his screen, that makes the group say "WOW". The captains pick from their own devices. Every pick is an event: a siren and airhorn, a hard THUD as the player's name drops, their photo and profile card slamming onto the screen. It ends with a side-by-side roster reveal and a closing video montage that lands on a live countdown to the trip.
+
+## 2. Decisions so far
+| Topic | Decision |
+|---|---|
+| Who picks | The two captains, from their own devices. Snake, 9 rounds, 18 picks. Captains are not in the pool |
+| Watching | Desi screen-shares the **broadcast layout** on Zoom. Others may also watch on phones |
+| Files | Free to use many files. `index.html` stays the public site, the draft room is its own app |
+| Data privacy | Player data lives in the **private backend**, not the public repo. Repo contains only fake fixtures |
+| Rehearsals | As many as possible. Rehearsal mode with fake players is a first-class feature |
+| Mr. Irrelevant | Yes. Pick 18 gets its own moment |
+| Pick clock | Live clock with a heartbeat in the final seconds |
+| Draft report card | **No** |
+| Closing | Roster reveal, then a short video montage, then a live countdown to the trip |
+| Coin flip | See 4. Desi asked what it is for |
+
+## 3. Run of show
+1. **Lobby.** "Enter the draft" button (browsers block sound until a click). Live count of who is connected.
+2. **Intro.** Hype video, then each captain's entrance (scene `blue-captain`, `green-captain`).
+3. **Coin flip.** Blue calls heads, green calls tails. Decides who picks first (see 4).
+4. **18 picks.** Each pick: on-the-clock banner, tap and confirm, then the reveal on every screen: silence, siren, airhorn, THUD as the name drops, photo slam, card with ratings counting up, card flies to the team board. Bigger sting for pick 1, the last pick of each round and pick 18.
+5. **Mr. Irrelevant.** Pick 18 gets the fanfare nobody wants.
+6. **Complete.** Scene `rosters`: both teams side by side, revealed one player at a time.
+7. **Closing.** Scene `closing`: short video montage. Scene `countdown`: the live countdown to June 15, 2027 stays on screen.
+
+Every scene is controlled by the commissioner and synced from the server, so Zoom and phones play the same moment together.
+
+## 4. The coin flip
+It decides which team gets pick 1. In a snake draft that team gets picks 1, 4, 5, 8, 9, 12, 13, 16, 17 and the other team gets 2, 3, 6, 7, 10, 11, 14, 15, 18. It is the one fair, random moment, and it is also a good bit of theater: two captains calling it live. Two policies are built in:
+- `winner-chooses` (default): the winner decides to pick first or second. More drama, and a real strategic choice (first pick vs the back-to-back picks 2 and 3).
+- `winner-picks-first`: the flip sets the order directly.
+
+The server flips the coin, so it cannot be gamed from a browser.
+
+## 5. Backend: recommendation
+**AWS serverless, defined in code (SAM template).** You have the account, it never pauses, the data stays private, and it costs pennies.
+
+| Piece | Service |
+|---|---|
+| Commands and reads | API Gateway HTTP API to Lambda (Node 22) |
+| Live updates to every screen | API Gateway WebSocket API to Lambda, with a polling fallback every 2s |
+| Draft state, events, players, roles | DynamoDB, one table, on-demand |
+| Photos and videos | Private S3 bucket, short-lived signed URLs |
+| Pre-warming | A scheduled ping during the event window (or one provisioned Lambda for that evening) |
+
+Cost: Lambda has an always-free tier and API Gateway has a free tier for new accounts; at 20 viewers and a few hundred messages the bill should be pennies even without it. Check the AWS pricing page before relying on exact numbers.
+
+The engine is plain JavaScript with **no AWS code in it**. AWS is a thin adapter, so a different backend (Cloudflare Durable Objects was the free alternative) would be a few hundred lines, not a rewrite.
+
+**DynamoDB table** (partition key `PK`, sort key `SK`):
+| PK | SK | Holds |
+|---|---|---|
+| `D#<draftId>` | `STATE` | the draft state and its `version`. Written with `ConditionExpression version = :expected` |
+| `D#<draftId>` | `EVT#<seq>` | append-only event log |
+| `D#<draftId>` | `PLAYER#<id>` | player profile (private) |
+| `D#<draftId>` | `ROLE#<tokenHash>` | role for a secret link (hash only) |
+| `D#<draftId>` | `CONN#<connectionId>` | WebSocket connection, with a TTL |
+
+## 6. Data model **[built]**
+All in `draft/engine/`. Players are referenced everywhere by stable slug id.
+- **Profile** (`schema.js`): id, name, nickname, photo (storage key), handicapIndex, hometown, homeCourse, strengths, weakness, hotTake, walkUpSong, knownFor, quote, bio, ratings (driving, irons, short, putting, clutch, vibes, each 0 to 99, for show only). GHIN is optional, stored privately, and **never** returned unless `showGhin` is true. Missing fields render gracefully. The commissioner sees a "missing: photo, handicapIndex" list.
+- **Draft state** (`draft.js`): status (setup, lobby, intro, coinflip, live, paused, complete), scene, firstPickTeam, order (18 slots), picks (append-only, with an `undone` flag), currentOverall, deadline (server time), remainingMs when paused, queues, flip. Rosters, who is on the clock and the available pool are all **derived**, never stored twice.
+- **Events** (append-only): configure, stage, scene, coinflip, order, start, pick, autopick, pause, resume, clock-reset, undo, queue, reset, complete. Each carries a sequence number, so a client that drops can catch up with `?after=<seq>`. Pick events include the sting type and an `mrIrrelevant` flag.
+- **Card tier**: gold, silver, bronze from the average rating, for the reveal look.
+
+## 7. Rules enforced on the server **[built, 21 tests]**
+- Only the captain of the team on the clock, or the commissioner, can pick. Only the commissioner pauses, undoes, skips, resets, flips and runs scenes.
+- A pick must be for the current pick number, a pool player, not already drafted. Repeating a pick that already happened is a harmless no-op (double taps).
+- Optimistic locking with retry: two simultaneous requests cannot both win a slot.
+- The pick clock is server time. A 1.5s grace absorbs network lag. After that the server auto-picks: the captain's ranked queue first, then lowest handicap. Marked `auto` for the recap jokes. Any client can call `tick`, so no scheduler is needed, and the clock is also settled before every command.
+- Undo removes only the latest pick and restores the clock. Reset returns to the lobby and keeps the history.
+- Tokens: four secret links (spectator, blue captain, green captain, commissioner). Only hashes are stored.
+
+## 8. API **[built, transport-agnostic]**
+All routes need `Authorization: Bearer <token>`.
+- `GET /draft/:id`: current view with `serverNow`, on the clock, rosters, available players
+- `GET /draft/:id/players`: player cards (commissioner also sees what is missing)
+- `GET /draft/:id/events?after=<seq>`: event log
+- `POST /draft/:id/commands`: `{ type, ... }` for the commands above
+- `POST /draft/:id/reactions`: `{ emoji }`, throttled, broadcast only, never stored
+WebSocket (**[next]**): client sends `subscribe` with its token; server pushes `{ type: 'state', draft }` and each new event. Clients estimate their offset from `serverNow` so every screen shows the same countdown.
+
+## 9. Sound and visuals **[later]**
+- **Synthesized audio in the browser** (Web Audio API): airhorn, siren, THUD, heartbeat, riser. No licensing, no files, tiny. Desi's own royalty-free files can override any of them.
+- Zoom: share a Chrome tab with "Share tab audio" or Zoom's "Share sound", and tick "Optimize for video clip". The commissioner view shows these tips.
+- **Spoiler lag:** a Zoom share runs a second or two behind the page. Phone viewers get a commissioner-set delay so they do not see a pick before the Zoom screen does.
+- Video: intro, optional captain stingers, and `closing.mp4` live in private storage, not the repo. Keep each under about 50 MB.
+
+## 10. Build phases
+| Phase | What | Status |
+|---|---|---|
+| 0 | Audit, data structures, engine, storage interface, API contract, tests, local simulator | **done** |
+| 1 | AWS layer: SAM template, DynamoDB adapter, Lambda handlers, WebSocket broadcast, seed script. Deploys from Desi's machine in about 10 minutes | next |
+| 2 | Draft room front end: lobby, scenes, board, pick confirm, reveal sequence, clock with heartbeat. Broadcast and phone layouts | next |
+| 3 | Sound design, coin flip and Mr. Irrelevant moments, roster reveal, closing scene with countdown | next |
+| 4 | Rehearsal mode, fake rooms, connection resilience, a full dry run with the group | next |
+| 5 | Integration: freeze the result into the public site's Rosters, matchups, cup and MVP (ids instead of names) | later |
+| Parallel | Hype video, captain stingers, closing montage (Desi and Claude) | open |
+
+## 11. Open questions
+1. Coin flip policy: `winner-chooses` (my pick) or `winner-picks-first`?
+2. Pick clock length (60s default) and the auto-pick rule (captain queue then lowest handicap). OK?
+3. Do the 0 to 99 ratings show on the card, and who sets them?
+4. 6 players are still unnamed. We need all 20 to rehearse with the real pool.
+5. Roughly when is the draft?
+6. AWS: OK to deploy from your machine with a one-time `sam deploy`? (I cannot sign requests to your AWS account from here.)
+7. What does the **skip** button mean to you? Built as "spend the clock now with an auto-pick". The alternative is "give the team more time".

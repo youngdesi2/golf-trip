@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env.*
+# Real player data (photos, handicaps) lives outside the public repo. Only fake fixtures are committed.
+draft/seed/private/
+draft/.aws-sam/
