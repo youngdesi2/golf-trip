@@ -239,9 +239,12 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 .lob-count { position:absolute; left:5cqw; bottom:13cqh; }
 .lob-t { font-family:var(--display); font-weight:900; font-size:15cqw; line-height:.9; font-variant-numeric:tabular-nums; }
 .lob-t.go { color:var(--flag); animation:hot .6s infinite; }
-.lob-room { position:absolute; right:4cqw; top:11cqh; width:40cqw; }
+.lob-room { position:absolute; right:4cqw; top:11cqh; width:42cqw; }
 .lob-rh { display:flex; justify-content:space-between; align-items:baseline; font-family:var(--mono); font-size:1.3cqw; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:1.2cqh; } .lob-rh b { color:var(--chalk); font-weight:500; font-size:1.6cqw; }
-.lob-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:.9cqh .7cqw; }
+.lob-grid { display:block; }
+.lob-sub { font-family:var(--mono); font-size:1.05cqw; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin:1.6cqh 0 .9cqh; opacity:.8; }
+.lob-capr { display:grid; grid-template-columns:1fr 1fr; gap:.7cqw; }
+.lob-pool { display:grid; grid-template-columns:repeat(3, 1fr); gap:.9cqh .6cqw; }
 .lc { padding:.8cqh 1cqw; border:1px dashed rgba(255,255,255,.18); border-radius:.4cqw; font-family:var(--mono); font-size:1.15cqw; letter-spacing:.04em; opacity:.32; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; transition:opacity .4s; }
 .lc.in { opacity:1; border-style:solid; border-color:var(--rule); background:rgba(255,255,255,.07); animation:lcIn .6s cubic-bezier(.3,1.5,.4,1); }
 .lc.cap.blue.in { border-color:var(--blue); color:var(--blue); } .lc.cap.green.in { border-color:var(--green); color:var(--green); }
@@ -1084,7 +1087,8 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   const cp = () => (role === 'x' ? 1 : 1);   // (placeholder to keep scope simple)
   seg('len2', (v) => { SCALE = +v; document.querySelectorAll('#len button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
   $('rail').innerHTML = SCN.map((x, i) => `<button type="button" data-i="${i}">${x[1]}</button>`).join('') + '<button type="button" data-i="draft">Draft room &rarr;</button>';
-  $('lobGrid').innerHTML = ROOM.map((n, i) => `<div class="lc ${i === 0 ? 'cap blue' : i === 1 ? 'cap green' : ''}">${esc(n)}</div>`).join('');
+  const lc = (n, i) => `<div class="lc ${i === 0 ? 'cap blue' : i === 1 ? 'cap green' : ''}">${esc(n)}</div>`;
+  $('lobGrid').innerHTML = '<div class="lob-sub">Captains</div><div class="lob-capr">' + ROOM.slice(0, 2).map((n, i) => lc(n, i)).join('') + '</div><div class="lob-sub">Draft pool &middot; nobody is on a team yet</div><div class="lob-pool">' + ROOM.slice(2).map((n, i) => lc(n, i + 2)).join('') + '</div>';
 
   function lbClear() {
     lb.timers.forEach(clearTimeout); lb.timers = []; clearInterval(lb.lobbyT); clearInterval(lb.joinT);
@@ -1109,7 +1113,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 
   function sceneLobby() {
     lbStage.dataset.team = 'blue'; $('scLobby').classList.add('on');
-    let left = 45, joined = 0, watch = 0; const chips = [...$('lobGrid').children];
+    let left = 45, joined = 0, watch = 0; const chips = [...document.querySelectorAll('#scLobby .lc')];
     chips.forEach((c) => c.classList.remove('in')); $('lobN').textContent = '0 of 20'; $('lobW').textContent = ''; $('lobCl').textContent = 'Draft starts in'; $('lobT').className = 'lob-t'; $('lobT').textContent = fmtClock(left);
     const join = (el) => { el.classList.add('in'); joined++; $('lobN').textContent = `${joined} of 20`; if (joined === 20) play('whoosh'); };
     lat(500, () => join(chips[0])); lat(1300, () => join(chips[1]));
