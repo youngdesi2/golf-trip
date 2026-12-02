@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Draft Night: card and reveal mockup</title>
+<title>Draft Night: room, card and sound mockup</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap">
@@ -106,11 +106,8 @@ select { background:var(--turf2); border:1px solid var(--rule); border-radius:3p
 .tile.drafted { opacity:.45; filter:saturate(.4); }
 .tile.drafted::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--tcc); }
 .tile.drafted::after { content:attr(data-pick); position:absolute; right:6px; top:4px; font-family:var(--mono); font-size:10px; color:var(--tcc); }
-.slots { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; }
 .slot { border:1px solid var(--tcc); border-radius:4px; padding:7px 9px; background:linear-gradient(135deg, color-mix(in srgb, var(--tcc) 22%, transparent), transparent); display:flex; align-items:center; gap:8px; }
-.slot em { font-family:var(--mono); font-style:normal; font-size:10px; color:var(--tcc); }
 .slot b { font-family:var(--display); font-weight:800; font-size:17px; text-transform:uppercase; line-height:1; }
-.slot span { margin-left:auto; font-family:var(--mono); font-size:10px; color:var(--muted); }
 
 /* ================= STAGE (16:9, what Zoom shows) ================= */
 .stagewrap { position:relative; }
@@ -122,7 +119,6 @@ select { background:var(--turf2); border:1px solid var(--rule); border-radius:3p
 .bg { position:absolute; inset:0; background:radial-gradient(ellipse at 30% 45%, color-mix(in srgb, var(--tc) 22%, #02090a), #02090a 65%); transition:background 1s; }
 .rays { position:absolute; left:-50%; top:-100%; width:200%; height:300%; opacity:0; background:repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--tc) 40%, transparent) 0 6deg, transparent 6deg 18deg); transition:opacity .6s; -webkit-mask:radial-gradient(circle at 50% 50%, #000 5%, transparent 35%); mask:radial-gradient(circle at 50% 50%, #000 5%, transparent 35%); }
 .rays.on { opacity:.7; animation:spin 22s linear infinite; } @keyframes spin { to { transform:rotate(360deg); } }
-.bars { position:absolute; left:0; right:0; height:7cqh; background:#000; z-index:9; } .bars.t { top:0; } .bars.b { bottom:0; }
 .vig { position:absolute; inset:0; z-index:8; pointer-events:none; box-shadow:inset 0 0 18cqw rgba(0,0,0,.85); }
 .vig.beat { animation:beat .5s ease-out; } @keyframes beat { 0% { box-shadow:inset 0 0 14cqw rgba(255,40,40,.75); } 100% { box-shadow:inset 0 0 18cqw rgba(0,0,0,.85); } }
 canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; pointer-events:none; }
@@ -130,11 +126,8 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 .flash.go { animation:flash .5s ease-out; } @keyframes flash { 0% { opacity:.95; } 100% { opacity:0; } }
 .s-top { position:absolute; top:9cqh; left:5cqw; right:5cqw; display:flex; justify-content:space-between; align-items:center; z-index:4; font-family:var(--mono); font-size:1.5cqw; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); opacity:0; transition:opacity .6s; }
 .s-top.on { opacity:1; } .s-top b { color:var(--tc); font-weight:500; }
-.clockbox { position:absolute; left:5cqw; top:20cqh; z-index:4; opacity:0; transition:opacity .4s; }
 .clockbox.on { opacity:1; }
-.clockbox .lbl { font-family:var(--mono); font-size:1.5cqw; letter-spacing:.2em; text-transform:uppercase; color:var(--tc); }
 .clockbox .t { font-family:var(--display); font-weight:900; font-size:14cqw; line-height:.9; font-variant-numeric:tabular-nums; }
-.clockbox .t.hot { color:#ff4b3a; animation:hot .5s infinite; } @keyframes hot { 50% { transform:scale(1.05); } }
 .clockbox .bar { height:.9cqh; background:rgba(255,255,255,.12); margin-top:1.2cqh; width:34cqw; border-radius:1cqh; overflow:hidden; } .clockbox .bar i { display:block; height:100%; background:var(--tc); width:100%; }
 .banner { position:absolute; left:0; right:0; top:50%; z-index:6; transform:translateY(-50%) scale(3); opacity:0; text-align:center; padding:2.4cqh 0; font-family:var(--display); font-weight:900; font-size:10cqw; letter-spacing:.04em; text-transform:uppercase; color:#fff; background:#d4281c; }
 .banner.go { animation:bannerIn .45s cubic-bezier(.2,1.5,.4,1) forwards, strobe .32s .45s 4 alternate; }
@@ -158,21 +151,73 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 .stcard .card { width:100%; }
 .ring { position:absolute; z-index:4; width:20cqw; height:20cqw; margin:-10cqw 0 0 -10cqw; border-radius:50%; border:.6cqw solid var(--tc); animation:ring .8s ease-out forwards; pointer-events:none; }
 @keyframes ring { from { transform:scale(.2); opacity:.9; } to { transform:scale(4.5); opacity:0; } }
-.strips { position:absolute; left:3cqw; right:3cqw; bottom:8.5cqh; z-index:6; display:grid; gap:.6cqh; opacity:0; transition:opacity .5s; }
-.strips.on { opacity:1; }
 .strip { display:grid; grid-template-columns:7cqw repeat(9,1fr); gap:.5cqw; align-items:stretch; }
-.strip .tn { font-family:var(--display); font-weight:900; font-size:1.7cqw; text-transform:uppercase; display:flex; align-items:center; }
 .strip.blue { --tcc:var(--blue); } .strip.green { --tcc:var(--green); } .strip .tn { color:var(--tcc); }
-.sl { height:6cqh; border:1px dashed rgba(255,255,255,.18); border-radius:.5cqw; font-family:var(--mono); font-size:1.1cqw; color:rgba(255,255,255,.3); display:flex; flex-direction:column; justify-content:center; padding:0 .6cqw; overflow:hidden; white-space:nowrap; }
 .sl.filled { border:1px solid var(--tcc); background:color-mix(in srgb, var(--tcc) 22%, #02090a); color:#fff; }
-.sl.filled b { font-family:var(--display); font-weight:800; font-size:1.7cqw; text-transform:uppercase; line-height:1; text-overflow:ellipsis; overflow:hidden; }
 .sl.filled small { font-size:1cqw; color:var(--tcc); }
-.sl.pop { animation:pop .7s cubic-bezier(.3,1.6,.4,1); } @keyframes pop { 0% { transform:scale(.6); box-shadow:0 0 0 0 var(--tcc); } 100% { transform:none; box-shadow:0 0 0 2cqw transparent; } }
 .flyer { position:absolute; z-index:12; transform-origin:top left; will-change:transform, opacity; }
-.idle { position:absolute; inset:0; z-index:3; display:grid; place-content:center; text-align:center; font-family:var(--display); font-weight:900; text-transform:uppercase; color:var(--muted); font-size:5cqw; line-height:1; transition:opacity .5s; }
 .idle small { display:block; font-family:var(--mono); font-weight:400; font-size:1.5cqw; letter-spacing:.2em; margin-top:1.2cqh; }
-.stage.busy .idle { opacity:0; }
 @media (prefers-reduced-motion: reduce) { .world.shake { animation:none; } .rays.on { animation:none; } }
+
+/* ================= DRAFT BOARD (base layer of the stage) ================= */
+.stage .world { opacity:0; pointer-events:none; transition:opacity .45s; z-index:5; }
+.stage.takeover .world { opacity:1; pointer-events:auto; }
+.stage .bg { transition:opacity .9s; }
+.board { position:absolute; inset:0; z-index:1; background:radial-gradient(ellipse at 18% 30%, color-mix(in srgb, var(--tc) 14%, #02090a), #02090a 70%); transition:filter .5s, opacity .5s; }
+.stage.takeover .board { filter:blur(3px) brightness(.45); }
+.bd-top { position:absolute; left:3cqw; right:3cqw; top:2.4cqh; display:flex; justify-content:space-between; align-items:center; }
+.bd-brand { font-family:var(--display); font-weight:800; font-size:2.3cqw; letter-spacing:.05em; text-transform:uppercase; }
+.bd-brand .live { display:inline-block; width:1cqw; height:1cqw; margin-left:1cqw; border-radius:50%; background:#ff3b30; box-shadow:0 0 0 0 rgba(255,59,48,.7); animation:livep 1.6s infinite; vertical-align:.1cqw; }
+@keyframes livep { 70%,100% { box-shadow:0 0 0 1.2cqw rgba(255,59,48,0); } }
+.bd-pick { font-family:var(--mono); font-size:1.4cqw; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+.bd-clock { position:absolute; left:3cqw; top:11cqh; width:31cqw; height:50cqh; border:1px solid var(--tc); border-radius:.6cqw; background:linear-gradient(160deg, color-mix(in srgb, var(--tc) 20%, #02090a), #02090a 75%); padding:1.8cqw 2cqw; display:flex; flex-direction:column; transition:border-color .5s, box-shadow .5s; box-shadow:0 0 5cqw color-mix(in srgb, var(--tc) 22%, transparent); }
+.bd-lbl { font-family:var(--mono); font-size:1.25cqw; letter-spacing:.22em; text-transform:uppercase; color:var(--tc); }
+.bd-team { font-family:var(--display); font-weight:900; font-size:5.2cqw; text-transform:uppercase; line-height:1; margin-top:.8cqh; color:var(--tc); }
+.bd-capt { font-size:1.5cqw; color:var(--chalk); opacity:.85; margin-top:.5cqh; }
+.bd-time { font-family:var(--display); font-weight:900; font-size:13.5cqw; line-height:.95; font-variant-numeric:tabular-nums; margin-top:auto; }
+.bd-time.hot { color:#ff4b3a; animation:hot .5s infinite; } .bd-time.lock { color:#fff; font-size:6.4cqw; line-height:1.1; letter-spacing:.03em; text-transform:uppercase; animation:hot .6s infinite; }
+.bd-bar { height:.9cqh; background:rgba(255,255,255,.12); border-radius:1cqh; margin:1.2cqh 0 1.2cqh; overflow:hidden; } .bd-bar i { display:block; height:100%; background:var(--tc); width:100%; }
+.bd-foot { display:flex; justify-content:space-between; gap:1cqw; font-family:var(--mono); font-size:1.15cqw; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.bd-boardp { position:absolute; left:36.5cqw; right:3cqw; top:11cqh; height:50cqh; }
+.bd-grid { display:grid; grid-template-columns:4.6cqw 1fr 1fr; grid-template-rows:auto auto repeat(9, 1fr); gap:.45cqw .55cqw; height:100%; }
+.bg-h { font-family:var(--mono); font-size:1.1cqw; letter-spacing:.12em; color:var(--muted); display:flex; align-items:center; justify-content:center; }
+.bg-t { display:flex; align-items:baseline; gap:1cqw; font-family:var(--display); font-weight:900; text-transform:uppercase; font-size:2.1cqw; line-height:1; padding:0 .3cqw .3cqh; border-bottom:1px solid currentColor; } .bg-t small { font-family:var(--mono); font-weight:400; font-size:1cqw; letter-spacing:.1em; color:var(--muted); }
+.bg-t.blue { color:var(--blue); } .bg-t.green { color:var(--green); }
+.bs { position:relative; border:1px dashed rgba(255,255,255,.16); border-radius:.5cqw; padding:0 .9cqw; display:flex; align-items:center; gap:.9cqw; overflow:hidden; min-width:0; transition:background .4s, border-color .4s; }
+.bs em { flex:none; width:2.6cqw; font-family:var(--mono); font-style:normal; font-size:1.1cqw; color:rgba(255,255,255,.4); }
+.bs b { flex:1; min-width:0; font-family:var(--display); font-weight:800; font-size:1.75cqw; text-transform:uppercase; line-height:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.bs small { flex:none; font-family:var(--mono); font-size:1cqw; color:var(--muted); letter-spacing:.06em; }
+.bs.filled { border:1px solid var(--tcc); background:linear-gradient(160deg, color-mix(in srgb, var(--tcc) 34%, #02090a), color-mix(in srgb, var(--tcc) 10%, #02090a)); }
+.bs.filled em { color:var(--tcc); } .bs.filled small { color:var(--chalk); opacity:.8; }
+.bs.cur { border:1px solid var(--tcc); animation:curp 1.3s ease-in-out infinite; } .bs.cur em { color:var(--tcc); }
+@keyframes curp { 50% { box-shadow:0 0 2cqw color-mix(in srgb, var(--tcc) 65%, transparent); background:color-mix(in srgb, var(--tcc) 14%, transparent); } }
+.bs.irr:not(.filled) small::after { content:'MR. IRRELEVANT'; color:#b9b293; } .bs.cap { border:1px solid color-mix(in srgb, var(--tcc) 55%, transparent); background:color-mix(in srgb, var(--tcc) 10%, transparent); } .bs.cap b { color:var(--chalk); } .bs.cap small { color:var(--tcc); }
+.bs.pop { animation:pop .8s cubic-bezier(.3,1.6,.4,1); } @keyframes pop { 0% { transform:scale(.6); } 100% { transform:none; } }
+.bd-poolwrap { position:absolute; left:3cqw; right:3cqw; top:64cqh; height:25.5cqh; }
+.bd-ph { display:flex; justify-content:space-between; font-family:var(--mono); font-size:1.15cqw; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:.8cqh; }
+.bd-pool { display:grid; grid-template-columns:repeat(9, 1fr); grid-template-rows:1fr 1fr; gap:.55cqw; height:calc(100% - 3.2cqh); }
+.pt { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:.6cqw; padding:.5cqw .7cqw; border:1px solid var(--rule); border-radius:.5cqw; background:rgba(255,255,255,.04); min-width:0; transition:transform .2s, border-color .2s, background .2s, opacity .4s; }
+.pt .av { width:2.9cqw; height:2.9cqw; flex:none; border-radius:50%; overflow:hidden; display:grid; place-items:end center; background:radial-gradient(circle at 50% 30%, hsl(var(--h) 45% 34%), hsl(var(--h) 55% 14%)); } .pt .av svg { width:2.4cqw; margin-bottom:-.3cqw; }
+.pt b { display:block; font-family:var(--display); font-weight:800; font-size:1.55cqw; text-transform:uppercase; line-height:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; } .pt small { font-family:var(--mono); font-size:.95cqw; color:var(--muted); }
+.pt > span:last-child { min-width:0; }
+.pt:hover:not([disabled]) { transform:translateY(-.4cqw); border-color:var(--chalk); }
+.pt.sel { border-color:var(--tc); background:color-mix(in srgb, var(--tc) 28%, transparent); box-shadow:0 0 1.6cqw color-mix(in srgb, var(--tc) 50%, transparent); }
+.pt.gone { opacity:.28; cursor:default; } .pt.gone b { text-decoration:line-through; } .pt.gone.blue { border-color:var(--blue); } .pt.gone.green { border-color:var(--green); }
+.stage.locked .pt, .stage.reveal .pt { pointer-events:none; }
+.bd-tick { position:absolute; left:0; right:0; bottom:0; height:7cqh; border-top:1px solid var(--rule); background:rgba(0,0,0,.55); display:flex; align-items:center; overflow:hidden; }
+.tk-l { flex:none; background:var(--flag); color:#1a0804; font-family:var(--display); font-weight:900; text-transform:uppercase; letter-spacing:.1em; font-size:1.5cqw; padding:0 1.6cqw; height:100%; display:flex; align-items:center; z-index:1; }
+.tk-w { flex:1; overflow:hidden; } .tk { display:inline-flex; white-space:nowrap; gap:3cqw; padding-left:2cqw; font-family:var(--mono); font-size:1.3cqw; letter-spacing:.05em; animation:marq 28s linear infinite; } .tk.still { animation:none; }
+.tk span b { margin-right:.7cqw; } .tk .b b, .tk .b i { color:var(--blue); } .tk .g b, .tk .g i { color:var(--green); } .tk i { font-style:normal; }
+@keyframes marq { to { transform:translateX(-50%); } }
+.bd-over { position:absolute; inset:0; z-index:3; display:grid; place-content:center; text-align:center; background:rgba(2,9,10,.72); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .4s; }
+.bd-over.on { opacity:1; } .bd-over b { font-family:var(--display); font-weight:900; font-size:8cqw; text-transform:uppercase; line-height:1; } .bd-over small { font-family:var(--mono); font-size:1.5cqw; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin-top:1.4cqh; display:block; }
+.bd-over.pause b { color:#ffcb3d; } .bd-over.done b { color:var(--gold); }
+.chk { flex-direction:row !important; align-items:center; gap:8px !important; cursor:pointer; }
+@media (prefers-reduced-motion: reduce) { .tk, .bs.cur, .bd-brand .live, .bd-time.hot, .bd-time.lock { animation:none !important; } }
+
+.seg { flex-wrap:wrap; max-width:100%; }
+.phonenote { display:none; font-family:var(--mono); font-size:12px; color:var(--muted); margin:8px 0 0; }
+@media (max-width:700px) { .phonenote { display:block; } .seg button { padding:9px 10px; } .tab { padding:8px 10px; } }
 </style>
 </head>
 <body>
@@ -189,7 +234,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   <div class="wrap">
     <div class="brand">Draft Night <small>MOCKUP</small></div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-t="reveal" aria-selected="true">Pick reveal</button>
+      <button class="tab" role="tab" data-t="reveal" aria-selected="true">Draft room</button>
       <button class="tab" role="tab" data-t="cards" aria-selected="false">Player cards</button>
       <button class="tab" role="tab" data-t="lab" aria-selected="false">Sound lab</button>
     </div>
@@ -199,45 +244,65 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 
 <main class="wrap">
 
-<!-- ============== TAB: PICK REVEAL ============== -->
+<!-- ============== TAB: DRAFT ROOM ============== -->
 <section id="tab-reveal">
-  <h2>The pick reveal</h2>
-  <p class="sub">This is what everyone sees on the Zoom share. Press <b>Run a pick</b> to play the clock, "the pick is in," and the full reveal. The board at the bottom fills as you go, in real snake order. Use <b>Skip clock</b> to jump straight to "the pick is in."</p>
+  <h2>The draft room</h2>
+  <p class="sub">This is the screen Desi shares on Zoom. The board is always up: who is on the clock, the 18-pick board, the pool and the recent picks. When a pick is in, the reveal takes over the screen, then the card flies onto the board. Press <b>Start draft</b>, switch <b>Viewing as</b> to a captain, tap a player in the pool and confirm. Or turn on <b>Auto-play</b> and watch.</p>
 
   <div class="ctl">
-    <label>Pick<select id="pickNo"></select></label>
-    <label>Player<select id="pickPlayer"></select></label>
+    <label>Viewing as<span class="seg" id="role"><button data-v="spec" aria-pressed="false">Spectator</button><button data-v="blue" aria-pressed="false">Blue capt.</button><button data-v="green" aria-pressed="false">Green capt.</button><button data-v="commish" aria-pressed="true">Commish</button></span></label>
+    <label>First pick<select id="firstPick"><option value="blue">Team Blue</option><option value="green">Team Green</option></select></label>
     <label>Clock (demo)<select id="clockSecs"><option value="12">12 sec (demo)</option><option value="20">20 sec</option><option value="60">60 sec (real)</option></select></label>
     <label>Show length<span class="seg" id="len"><button aria-pressed="true" data-v="1">Full</button><button aria-pressed="false" data-v="0.62">Quick</button></span></label>
-    <button class="btn" id="run">&#9654; Run a pick</button>
-    <button class="btn ghost sm" id="skip" disabled>The pick is in &rarr;</button>
-    <button class="btn ghost sm" id="reset">Reset board</button>
   </div>
 
   <div class="stagewrap">
     <div class="stage" id="stage" data-team="blue">
+      <div class="board" id="board">
+        <div class="bd-top"><span class="bd-brand">2027 Boys Trip Draft <i class="live"></i></span><span class="bd-pick" id="bTop">Round 1 &middot; Pick 1 of 18</span></div>
+        <div class="bd-clock" id="bdClock">
+          <div class="bd-lbl" id="bLbl">On the clock</div>
+          <div class="bd-team" id="bTeam">Team Blue</div>
+          <div class="bd-capt" id="bCapt"></div>
+          <div class="bd-time" id="bTime">1:00</div>
+          <div class="bd-bar"><i id="bBar"></i></div>
+          <div class="bd-foot"><span id="bPickLbl"></span><span id="bNext"></span></div>
+        </div>
+        <div class="bd-boardp">
+          <div class="bd-grid" id="bdGrid"></div>
+        </div>
+        <div class="bd-poolwrap"><div class="bd-ph"><span>Available players</span><span id="bdPoolN"></span></div><div class="bd-pool" id="bdPool"></div></div>
+        <div class="bd-tick"><span class="tk-l">Last picks</span><div class="tk-w"><div class="tk" id="bdTick"></div></div></div>
+        <div class="bd-over" id="bdReady"><b>Draft Night</b><small>Waiting for the commissioner to start</small></div>
+        <div class="bd-over pause" id="bdPause"><b>Paused</b><small>The clock is stopped</small></div>
+        <div class="bd-over done" id="bdDone"><b>Draft complete</b><small>All 18 picks are in</small></div>
+      </div>
       <div class="world" id="world">
-        <div class="bg"></div><div class="rays" id="rays"></div>
-        <div class="idle" id="idle">Draft board<small>Press Run a pick</small></div>
+        <div class="bg" id="rvbg"></div><div class="rays" id="rays"></div>
         <div class="s-top" id="sTop"><span>2027 Boys Trip Draft</span><b id="sPick">Round 1 &middot; Pick 1</b></div>
-        <div class="clockbox" id="clockbox"><div class="lbl" id="clockLbl">Team Blue is on the clock</div><div class="t" id="clockT">1:00</div><div class="bar"><i id="clockBar"></i></div></div>
         <div class="selects" id="selects"></div>
         <div class="nameblock" id="nameblock"><span class="a" id="nA"></span><span class="b" id="nB"></span></div>
         <div class="nick" id="nick"></div>
         <div class="stamp" id="stamp"></div>
         <div class="stcard" id="stcard"></div>
-        <div class="strips" id="strips">
-          <div class="strip blue"><div class="tn">Blue</div></div>
-          <div class="strip green"><div class="tn">Green</div></div>
-        </div>
         <canvas class="fx" id="fx"></canvas>
       </div>
-      <div class="bars t"></div><div class="bars b"></div>
       <div class="vig" id="vig"></div>
       <div class="flash" id="flash"></div>
     </div>
   </div>
-  <p class="note" style="margin-top:10px">Sequence: clock with heartbeat in the last 10 seconds &rarr; THE PICK IS IN (siren) &rarr; riser &rarr; "Team Blue selects" &rarr; THUD: first name &rarr; THUD: last name &rarr; nickname &rarr; airhorn, flash and the card lands &rarr; card flies onto the board. Pick 1 and pick 18 (Mr. Irrelevant) each get their own version.</p>
+
+  <p class="phonenote">This is the Zoom broadcast screen scaled down. The captain and spectator phone layouts are the next mockup.</p>
+  <div class="ctl" style="margin-top:14px">
+    <button class="btn" id="bStart">&#9654; Start draft</button>
+    <label>Player<select id="bPlayer"><option value="">Select a player</option></select></label>
+    <button class="btn" id="bConfirm" disabled>Confirm pick</button>
+    <button class="btn ghost sm" id="bPause" disabled>Pause</button>
+    <button class="btn ghost sm" id="bUndo" disabled>Undo last pick</button>
+    <label class="chk"><input type="checkbox" id="bAuto"> Auto-play</label>
+    <button class="btn ghost sm" id="bReset">Reset</button>
+  </div>
+  <p class="note" id="bHint" style="min-height:18px"></p>
 </section>
 
 <!-- ============== TAB: CARDS ============== -->
@@ -568,7 +633,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 
   /* ---------- CARDS TAB ---------- */
   const cs = { id: 'jules', state: '', data: 'full', special: '' };
-  PLAYERS.forEach((p) => { for (const sel of ['cPlayer', 'pickPlayer']) { const o = document.createElement('option'); o.value = p.id; o.textContent = `${p.first} ${p.last}${p.nick ? ' "' + p.nick + '"' : ''}`; $(sel).appendChild(o); } });
+  PLAYERS.forEach((p) => { for (const sel of ['cPlayer']) { const o = document.createElement('option'); o.value = p.id; o.textContent = `${p.first} ${p.last}${p.nick ? ' "' + p.nick + '"' : ''}`; $(sel).appendChild(o); } });
   $('cPlayer').value = cs.id;
   function drawBig() {
     const p = byId[cs.id];
@@ -586,27 +651,23 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   $('slots').innerHTML = [[1,'blue',0],[2,'green',1],[3,'green',2],[4,'blue',3]].map(([n, tm, i]) => `<div class="slot" style="--tcc:var(--${tm})"><em>#${n}</em><b>${esc(PLAYERS[i].last.length > 9 ? PLAYERS[i].first : PLAYERS[i].last)}</b><span>${PLAYERS[i].hcp.toFixed(1)}</span></div>`).join('');
   drawBig();
 
-  /* ---------- REVEAL ---------- */
+  /* ---------- DRAFT ROOM: the board is the base screen, the reveal takes over on every pick ---------- */
   const stage = $('stage'), world = $('world');
-  let timers = [], SCALE = 1, running = false, clockTimer = null, board = {}, pickIdx = 0, beatTimer = null;
+  const CAPT = { blue: 'Captain: Jeff “G” Giovannone', green: 'Captain: Justin Palermo' };
+  const other = (t) => (t === 'blue' ? 'green' : 'blue');
+  let ORD = [], D = null, role = 'commish', timers = [], SCALE = 1, clockTimer = null, autoOn = false, autoT = null;
   seg('len', (v) => { SCALE = +v; });
-  for (let i = 0; i < 18; i++) { const o = ORDER[i], op = document.createElement('option'); op.value = i; op.textContent = `#${o.overall} · Round ${o.round} · ${TEAMNAME[o.team]}${i === 0 ? ' (first overall)' : i === 17 ? ' (Mr. Irrelevant)' : ''}`; $('pickNo').appendChild(op); }
+  seg('role', (v) => { role = v; drawAll(); });
   const at = (ms, fn) => timers.push(setTimeout(fn, ms * SCALE));
-  const clearAll = () => { timers.forEach(clearTimeout); timers = []; clearInterval(clockTimer); clearInterval(beatTimer); };
-  function buildStrips() {
-    for (const tm of ['blue', 'green']) {
-      const strip = stage.querySelector('.strip.' + tm); strip.querySelectorAll('.sl').forEach((x) => x.remove());
-      for (let r = 1; r <= 9; r++) { const s = document.createElement('div'); s.className = 'sl'; s.dataset.k = tm + r; s.innerHTML = `#${r}`; strip.appendChild(s); }
-    }
-    for (const k of Object.keys(board)) fillSlot(k, board[k], false);
-  }
-  function fillSlot(k, p, pop) {
-    const s = stage.querySelector(`.sl[data-k="${k}"]`); if (!s) return;
-    const tm = k.startsWith('blue') ? 'blue' : 'green';
-    s.classList.add('filled'); s.style.setProperty('--tcc', `var(--${tm})`);
-    s.innerHTML = `<small>R${k.replace(/\D/g, '')}</small><b>${esc(p.last.length > 9 ? p.first : p.last)}</b>`;
-    if (pop) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
-  }
+  const clearAll = () => { timers.forEach(clearTimeout); timers = []; clearInterval(clockTimer); clearTimeout(autoT); };
+  const secs = () => +$('clockSecs').value;
+  const short = (p) => (p.last.length > 9 ? p.first : p.last);
+  const slotOf = (n) => ORD[Math.min(n, 18) - 1];
+  const avail = () => PLAYERS.filter((p) => !D.picks.some((x) => x.id === p.id));
+  const canPick = () => D.status === 'live' && (role === 'commish' || role === slotOf(D.cur).team);
+  const fmtClock = (s) => `${Math.floor(Math.max(0, Math.ceil(s)) / 60)}:${String(Math.max(0, Math.ceil(s)) % 60).padStart(2, '0')}`;
+  function makeOrder(first) { const o = []; let n = 0; for (let r = 1; r <= 9; r++) { const lead = r % 2 ? first : other(first); o.push({ overall: ++n, round: r, team: lead }, { overall: ++n, round: r, team: other(lead) }); } return o; }
+
   function shake(power = 1) { if (reduce) return; world.style.setProperty('--sh', power); world.classList.remove('shake'); void world.offsetWidth; world.classList.add('shake'); }
   function flash() { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   function ring(x, y) { const r = document.createElement('div'); r.className = 'ring'; r.style.left = x; r.style.top = y; world.appendChild(r); setTimeout(() => r.remove(), 900); }
@@ -617,91 +678,175 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     if (!raf) raf = requestAnimationFrame(tickFx);
   }
   function tickFx() {
-    fctx.clearRect(0, 0, fx.width, fx.height);
-    parts = parts.filter((p) => p.life > 0);
+    fctx.clearRect(0, 0, fx.width, fx.height); parts = parts.filter((p) => p.life > 0);
     parts.forEach((p) => { p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.life -= .011; p.rot += p.vr; fctx.save(); fctx.globalAlpha = Math.max(0, p.life); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.fillStyle = p.c; fctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); fctx.restore(); });
     raf = parts.length ? requestAnimationFrame(tickFx) : 0; if (!raf) fctx.clearRect(0, 0, fx.width, fx.height);
   }
-  const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.ceil(s)) % 60).padStart(2, '0')}`;
-  function resetStage() {
-    ['nA','nB'].forEach((id) => { $(id).className = id === 'nA' ? 'a' : 'b'; $(id).textContent = ''; });
-    $('nick').className = 'nick'; $('nick').textContent = ''; $('stamp').className = 'stamp'; $('stcard').className = 'stcard'; $('stcard').innerHTML = '';
-    $('selects').classList.remove('on'); $('banner')?.remove(); $('rays').classList.remove('on'); $('clockbox').classList.remove('on'); $('sTop').classList.remove('on');
+  const tc = () => getComputedStyle(stage).getPropertyValue('--tc');
+  function fitName(el, text, max = 13) { el.style.setProperty('--fs', Math.min(max, 54 / (text.length * .6)) + 'cqw'); el.classList.add('fit'); }
+  function resetReveal() {
+    ['nA', 'nB'].forEach((id) => { $(id).className = id === 'nA' ? 'a' : 'b'; $(id).textContent = ''; $(id).style.opacity = ''; });
+    $('nick').className = 'nick'; $('nick').textContent = ''; $('stamp').className = 'stamp'; $('stcard').className = 'stcard'; $('stcard').innerHTML = ''; $('stcard').style.opacity = '';
+    $('selects').classList.remove('on'); $('banner')?.remove(); $('rays').classList.remove('on'); $('sTop').classList.remove('on'); $('rvbg').style.opacity = '';
     document.querySelectorAll('.flyer').forEach((x) => x.remove());
   }
-  function fitName(el, text, max = 13) { const wMax = 54; const est = text.length * .6; el.style.setProperty('--fs', Math.min(max, (wMax / est)) + 'cqw'); el.classList.add('fit'); }
 
-  function runClock(secs, team, onEnd) {
-    $('clockbox').classList.add('on'); $('clockLbl').textContent = `${TEAMNAME[team]} is on the clock`; $('selects').classList.remove('on');
-    const t0 = performance.now(); let lastSec = -1;
-    $('skip').disabled = false;
-    clockTimer = setInterval(() => {
-      const left = secs - (performance.now() - t0) / 1000, hot = left <= 10;
-      $('clockT').textContent = fmtClock(left); $('clockT').classList.toggle('hot', hot); $('clockBar').style.width = Math.max(0, left / secs * 100) + '%';
-      const sec = Math.ceil(left);
-      if (sec !== lastSec) { lastSec = sec; if (hot && left > 0) { play('beat'); $('vig').classList.remove('beat'); void $('vig').offsetWidth; $('vig').classList.add('beat'); } }
-      if (left <= 0) { clearInterval(clockTimer); $('skip').disabled = true; onEnd(true); }
-    }, 100);
-    window.__pickIsIn = () => { clearInterval(clockTimer); $('skip').disabled = true; onEnd(false); };
+  /* ----- board drawing ----- */
+  function buildBoard() {
+    let h = '<div></div><div class="bg-t" style="color:var(--blue)">Team Blue<small>Capt. G</small></div><div class="bg-t" style="color:var(--green)">Team Green<small>Capt. J. Palermo</small></div>';
+    h += '<div class="bg-h">C</div><div class="bs cap" style="--tcc:var(--blue)"><b>Jeff \u201cG\u201d Giovannone</b><small>CAPTAIN</small></div><div class="bs cap" style="--tcc:var(--green)"><b>Justin Palermo</b><small>CAPTAIN</small></div>';
+    for (let r = 1; r <= 9; r++) {
+      h += `<div class="bg-h">R${r}</div>`;
+      for (const tm of ['blue', 'green']) { const o = ORD.find((x) => x.team === tm && x.round === r); h += `<div class="bs" data-k="${tm}${r}" data-n="${o.overall}" style="--tcc:var(--${tm})"><em>#${o.overall}</em><b></b><small></small></div>`; }
+    }
+    $('bdGrid').innerHTML = h;
   }
+  function drawBoard() {
+    $('bdGrid').querySelectorAll('.bs[data-n]').forEach((el) => {
+      const n = +el.dataset.n, pk = D.picks.find((x) => x.overall === n), p = pk && byId[pk.id];
+      el.classList.toggle('filled', !!pk); el.classList.toggle('cur', !pk && n === D.cur && D.status !== 'complete' && D.status !== 'ready'); el.classList.toggle('irr', n === 18);
+      el.querySelector('b').textContent = p ? `${p.first} ${p.last}` : ''; el.querySelector('small').textContent = p ? `${p.hcp.toFixed(1)}${pk.auto ? ' \u00b7 AUTO' : ''}` : '';
+    });
+  }
+  function drawPool() {
+    const used = new Set(D.picks.map((x) => x.id));
+    $('bdPool').innerHTML = [...PLAYERS].sort((a, b) => a.hcp - b.hcp).map((p) => { const pk = D.picks.find((x) => x.id === p.id);
+      return `<button class="pt ${pk ? 'gone ' + pk.team : ''} ${D.sel === p.id ? 'sel' : ''}" data-id="${p.id}" ${pk ? 'disabled' : ''}><span class="av" style="--h:${p.hue}">${SIL}</span><span><b>${esc(short(p))}</b><small>HCP ${p.hcp.toFixed(1)}</small></span></button>`; }).join('');
+    $('bdPoolN').textContent = `${PLAYERS.length - used.size} left`;
+  }
+  function drawTicker() {
+    const items = [...D.picks].reverse().map((pk) => `<span class="${pk.team === 'blue' ? 'b' : 'g'}"><b>#${pk.overall}</b>${esc(byId[pk.id].first + ' ' + byId[pk.id].last)} <i>→ ${TEAMNAME[pk.team]}${pk.auto ? ' (auto)' : ''}</i></span>`);
+    const t = $('bdTick');
+    if (!items.length) { t.className = 'tk still'; t.innerHTML = `<span>No picks yet. ${TEAMNAME[D.first]} picks first.</span>`; return; }
+    t.className = items.length > 3 ? 'tk' : 'tk still'; t.innerHTML = (items.length > 3 ? items.concat(items) : items).join('');
+  }
+  function paintClock(left) {
+    const t = $('bTime'); t.classList.toggle('hot', left <= 10 && left > 0); t.textContent = fmtClock(left); $('bBar').style.width = Math.max(0, left / secs() * 100) + '%';
+  }
+  function drawClock() {
+    const sl = slotOf(D.cur), tm = sl.team; stage.dataset.team = tm;
+    $('bTeam').textContent = TEAMNAME[tm]; $('bCapt').textContent = CAPT[tm];
+    $('bTop').textContent = D.status === 'complete' ? 'Draft complete' : `Round ${sl.round} · Pick ${sl.overall} of 18`;
+    $('bPickLbl').textContent = D.status === 'complete' ? '' : `Pick #${sl.overall}${sl.overall === 18 ? ' · Mr. Irrelevant' : ''}`;
+    const nx = D.cur < 18 ? slotOf(D.cur + 1) : null; $('bNext').textContent = nx ? `Next: ${TEAMNAME[nx.team]} (#${nx.overall})` : 'Last pick';
+    const t = $('bTime'); t.classList.remove('lock');
+    if (D.status === 'locked' || D.status === 'reveal') { t.classList.remove('hot'); t.classList.add('lock'); t.textContent = 'Pick is in'; $('bLbl').textContent = 'Selection made'; }
+    else if (D.status === 'ready') { $('bLbl').textContent = 'First on the clock'; paintClock(secs()); }
+    else if (D.status === 'complete') { $('bLbl').textContent = 'Draft'; t.classList.remove('hot'); t.textContent = 'Done'; }
+    else { $('bLbl').textContent = D.status === 'paused' ? 'Paused' : 'On the clock'; }
+    stage.classList.toggle('locked', D.status === 'locked'); stage.classList.toggle('reveal', D.status === 'reveal');
+    $('bdReady').classList.toggle('on', D.status === 'ready'); $('bdPause').classList.toggle('on', D.status === 'paused'); $('bdDone').classList.toggle('on', D.status === 'complete');
+  }
+  const HINTS = { spec: 'You are a spectator: you can watch and react, but not pick.', commish: 'You are the commissioner: you can pick for either team, pause, undo and start.' };
+  function drawControls() {
+    const live = D.status === 'live', sl = slotOf(D.cur);
+    const sel = $('bPlayer'); sel.innerHTML = '<option value="">Select a player</option>' + [...avail()].sort((a, b) => a.hcp - b.hcp).map((p) => `<option value="${p.id}">${esc(p.first + ' ' + p.last)} · HCP ${p.hcp.toFixed(1)}</option>`).join(''); sel.value = D.sel || '';
+    sel.disabled = !canPick(); $('bConfirm').disabled = !(canPick() && D.sel);
+    $('bStart').disabled = D.status !== 'ready'; $('bPause').disabled = !(D.status === 'live' || D.status === 'paused') || role === 'spec' || role === 'blue' || role === 'green'; $('bPause').textContent = D.status === 'paused' ? 'Resume' : 'Pause';
+    $('bUndo').disabled = !(D.picks.length && (D.status === 'live' || D.status === 'paused') && role === 'commish');
+    let h = HINTS[role] || `You are the ${TEAMNAME[role]} captain.`;
+    if (role === 'blue' || role === 'green') h += canPick() ? ' It is your pick: tap a player in the pool, then Confirm.' : (live ? ` Not your turn: ${TEAMNAME[sl.team]} is on the clock.` : '');
+    if (D.status === 'ready') h = 'Press Start draft. ' + h;
+    $('bHint').textContent = h;
+  }
+  function drawAll() { drawClock(); drawBoard(); drawPool(); drawTicker(); drawControls(); }
 
-  function reveal(i, auto) {
-    const slot = ORDER[i], p = byId[$('pickPlayer').value], tm = slot.team, first = slot.overall === 1, irr = slot.overall === 18;
-    stage.dataset.team = tm; resetStage(); $('strips').classList.add('on'); $('sTop').classList.add('on');
-    $('sPick').textContent = `Round ${slot.round} · Pick ${slot.overall}`;
-    const ban = document.createElement('div'); ban.id = 'banner'; ban.className = 'banner'; ban.textContent = auto ? 'Time! Auto-pick' : 'The pick is in'; $('world').appendChild(ban);
-    $('clockbox').classList.remove('on');
-    // 0: banner slams in with a siren
+  /* ----- draft flow ----- */
+  function resetDraft() {
+    clearAll(); resetReveal(); stage.classList.remove('takeover', 'locked', 'reveal'); $('autoBox')?.remove();
+    ORD = makeOrder($('firstPick').value); D = { first: $('firstPick').value, picks: [], cur: 1, status: 'ready', sel: null, deadline: 0, remain: 0 };
+    buildBoard(); drawAll(); paintClock(secs());
+  }
+  function startClock(ms) {
+    clearInterval(clockTimer); D.status = 'live'; D.deadline = performance.now() + (ms ?? secs() * 1000); let lastSec = -1;
+    clockTimer = setInterval(() => {
+      const left = (D.deadline - performance.now()) / 1000; paintClock(left); const sec = Math.ceil(left);
+      if (sec !== lastSec) { lastSec = sec; if (left <= 10 && left > 0) { play('beat'); $('vig').classList.remove('beat'); void $('vig').offsetWidth; $('vig').classList.add('beat'); } }
+      if (left <= 0) { clearInterval(clockTimer); doPick(null, true); }
+    }, 100);
+    drawAll(); maybeAuto();
+  }
+  function maybeAuto() {
+    clearTimeout(autoT);
+    if (!autoOn || D.status !== 'live') return;
+    autoT = setTimeout(() => { if (!autoOn || D.status !== 'live') return; const a = avail(); D.sel = a[Math.floor(Math.random() * a.length)].id; drawAll(); autoT = setTimeout(() => { if (autoOn && D.status === 'live' && D.sel) doPick(D.sel, false); }, 1100); }, 1500);
+  }
+  function doPick(id, expired) {
+    if (!(D.status === 'live')) return;
+    clearInterval(clockTimer); clearTimeout(autoT);
+    if (!id) id = [...avail()].sort((a, b) => a.hcp - b.hcp)[0].id;     // auto-pick: lowest handicap
+    D.sel = id; D.status = 'locked'; drawAll();
+    reveal(slotOf(D.cur), byId[id], expired);
+  }
+  function commitPick(slot, p, expired) { D.picks.push({ overall: slot.overall, team: slot.team, id: p.id, auto: !!expired }); D.cur++; D.sel = null; }
+
+  /* ----- the reveal takeover ----- */
+  function reveal(slot, p, expired) {
+    const tm = slot.team, first = slot.overall === 1, irr = slot.overall === 18, T = first ? 1500 : 0;
+    resetReveal(); stage.dataset.team = tm; stage.classList.add('takeover'); $('sTop').classList.add('on'); $('sPick').textContent = `Round ${slot.round} · Pick ${slot.overall}`;
+    const ban = document.createElement('div'); ban.id = 'banner'; ban.className = 'banner'; ban.textContent = expired ? 'Time! Auto-pick' : 'The pick is in'; world.appendChild(ban);
     ban.classList.add('go'); play('alert'); shake(.6);
     at(1600, () => { ban.classList.remove('go'); ban.classList.add('out'); });
     at(1700, () => { ban.remove(); });
-    // suspense
     at(1700, () => { play('riser'); if (first) { at(1900, () => play('beat')); at(2300, () => play('riser')); } });
     at(1900, () => { $('selects').innerHTML = irr ? `With the last pick, <u>${TEAMNAME[tm]}</u> selects…` : `With pick #${slot.overall}, <u>${TEAMNAME[tm]}</u> selects…`; $('selects').classList.add('on'); });
-    const T = first ? 1500 : 0;          // pick 1 gets a longer wait
-    // THUD 1: first name
-    at(3500 + T, () => { $('nA').textContent = p.first; $('nA').classList.add('slam'); play('hit1'); shake(irr ? .5 : 1); ring('14%', '40%'); burst(.14, .4, ['#fff', 'var(--x)'].map((c) => c.startsWith('var') ? getComputedStyle(stage).getPropertyValue('--tc') : c), 30, .8); });
-    // THUD 2: last name
+    at(3500 + T, () => { $('nA').textContent = p.first; $('nA').classList.add('slam'); play('hit1'); shake(irr ? .5 : 1); ring('14%', '40%'); burst(.14, .4, ['#fff', tc()], 30, .8); });
     at(4300 + T, () => { $('nB').textContent = p.last; fitName($('nB'), p.last); $('nB').classList.add('slam'); play('hit2'); shake(irr ? .6 : 1.4); ring('24%', '58%'); });
     at(5100 + T, () => { if (p.nick) { $('nick').textContent = `“${p.nick}”`; $('nick').classList.add('go'); play('whoosh'); } });
-    // the card lands
     at(5700 + T, () => {
-      const tc = getComputedStyle(stage).getPropertyValue('--tc');
-      $('stcard').innerHTML = cardHTML(p, { team: tm, pick: slot, rv: true, irr });
-      $('stcard').classList.add('go'); $('stcard').querySelector('.card').classList.add('go');
+      $('stcard').innerHTML = cardHTML(p, { team: tm, pick: slot, rv: true, irr }); $('stcard').classList.add('go'); $('stcard').querySelector('.card').classList.add('go');
       $('rays').classList.add('on'); flash();
       if (irr) { play('irr'); burst(.75, .5, ['#b9b293', '#8a8468'], 26, .6); }
-      else { play('stab'); play('club'); if (first) { at(550, () => play('stab')); at(1700, () => play('club')); } play('crowd'); burst(.75, .5, [tc, '#fff', '#f4c95d'], first ? 150 : 90, first ? 1.4 : 1); shake(1.2); }
+      else { play('stab'); play('club'); if (first) { at(550, () => play('stab')); at(1700, () => play('club')); } play('crowd'); burst(.75, .5, [tc(), '#fff', '#f4c95d'], first ? 150 : 90, first ? 1.4 : 1); shake(1.2); }
       const hv = $('stcard').querySelector('.hv'); if (hv && !reduce) { const target = p.hcp, t0 = performance.now(); (function s(t) { const k = Math.min(1, (t - t0) / 900); hv.textContent = (target * (1 - Math.pow(1 - k, 3))).toFixed(1); if (k < 1) requestAnimationFrame(s); })(t0); }
       if (first || irr) { $('stamp').textContent = first ? 'First overall' : 'Mr. Irrelevant'; $('stamp').classList.toggle('dull', irr); at(900, () => $('stamp').classList.add('go')); }
     });
-    // the card flies onto the board
+    // the card flies onto its real slot on the board
     at(10300 + T, () => {
-      const card = $('stcard'), key = tm + slot.round, target = stage.querySelector(`.sl[data-k="${key}"]`); if (!target) return;
+      const card = $('stcard'), target = stage.querySelector(`.bs[data-n="${slot.overall}"]`); if (!target) return;
       const sr = stage.getBoundingClientRect(), cr = card.getBoundingClientRect(), tr = target.getBoundingClientRect();
-      const fly = card.cloneNode(true); fly.className = 'flyer stcard go'; fly.style.cssText = `left:${cr.left - sr.left}px;top:${cr.top - sr.top}px;width:${cr.width}px;height:${cr.height}px;animation:none;opacity:1;transform:none;right:auto`;
-      stage.appendChild(fly); card.style.opacity = 0; play('whoosh');
-      const sc = tr.width / cr.width, dx = tr.left - cr.left, dy = tr.top - cr.top;
+      const fly = card.cloneNode(true); fly.className = 'flyer stcard go'; fly.style.cssText = `transform-origin:center center;left:${cr.left - sr.left}px;top:${cr.top - sr.top}px;width:${cr.width}px;height:${cr.height}px;animation:none;opacity:1;transform:none;right:auto`;
+      stage.appendChild(fly); card.style.opacity = 0; play('whoosh'); D.status = 'reveal'; drawClock();
+      $('rvbg').style.opacity = 0; $('rays').classList.remove('on'); ['nA', 'nB', 'nick', 'stamp', 'selects'].forEach((id) => { $(id).style.transition = 'opacity .6s'; $(id).style.opacity = 0; });
+      stage.classList.remove('takeover');
+      const sc = Math.max(tr.height / cr.height, .04), dx = (tr.left + tr.width / 2) - (cr.left + cr.width / 2), dy = (tr.top + tr.height / 2) - (cr.top + cr.height / 2);
       requestAnimationFrame(() => { fly.style.transition = 'transform .85s cubic-bezier(.55,0,.2,1), opacity .85s'; fly.style.transform = `translate(${dx}px, ${dy}px) scale(${sc})`; fly.style.opacity = .1; });
-      ['nA','nB','nick','stamp','selects'].forEach((id) => { $(id).style.transition = 'opacity .6s'; $(id).style.opacity = 0; });
-      $('rays').classList.remove('on');
-      at(950, () => { fly.remove(); board[key] = p; fillSlot(key, p, true); play('land'); burst((tr.left - sr.left + tr.width / 2) / sr.width, (tr.top - sr.top) / sr.height, [getComputedStyle(stage).getPropertyValue('--tc'), '#fff'], 22, .5); });
+      at(950, () => {
+        fly.remove(); commitPick(slot, p, expired); drawAll(); play('land');
+        const cell = stage.querySelector(`.bs[data-n="${slot.overall}"]`); if (cell) { cell.classList.remove('pop'); void cell.offsetWidth; cell.classList.add('pop'); }
+        burst((tr.left - sr.left + tr.width / 2) / sr.width, (tr.top - sr.top) / sr.height, [tc(), '#fff'], 22, .5);
+      });
     });
-    at(11800 + T, () => { ['nA','nB','nick','stamp','selects'].forEach((id) => { $(id).style.opacity = ''; $(id).style.transition = ''; }); resetStage(); stage.classList.remove('busy'); running = false; $('run').disabled = false; $('sPick').textContent = `Round ${slot.round} · Pick ${slot.overall} · done`; if (pickIdx < 17) { pickIdx = i + 1; $('pickNo').value = pickIdx; syncPlayer(); } });
+    at(11800 + T, () => {
+      resetReveal(); stage.classList.remove('takeover');
+      if (D.cur > 18) { D.status = 'complete'; drawAll(); burst(.5, .5, ['#f4c95d', '#fff', 'var(--x)'].map((c) => c.startsWith('var') ? tc() : c), 160, 1.5); play('crowd'); }
+      else startClock();
+    });
   }
-  function syncPlayer() { const used = new Set(Object.values(board).map((p) => p.id)); const next = PLAYERS.find((p) => !used.has(p.id)); if (next) $('pickPlayer').value = next.id; }
 
-  $('run').addEventListener('click', () => {
-    audio(); if (running) return; running = true; $('run').disabled = true; stage.classList.add('busy');
-    const i = +$('pickNo').value; if (board[ORDER[i].team + ORDER[i].round]) { running = false; $('run').disabled = false; return alert('That board slot is filled. Reset the board or pick another number.'); }
-    clearAll(); resetStage(); stage.dataset.team = ORDER[i].team; $('strips').classList.add('on');
-    runClock(+$('clockSecs').value, ORDER[i].team, (expired) => reveal(i, expired));
+  /* ----- controls ----- */
+  $('bdPool').addEventListener('click', (e) => {
+    const t = e.target.closest('.pt'); if (!t || t.disabled) return; audio();
+    if (!canPick()) { $('bHint').textContent = D.status === 'live' ? `You cannot pick right now: it is ${TEAMNAME[slotOf(D.cur).team]}'s turn and you are viewing as ${role === 'spec' ? 'a spectator' : role === 'commish' ? 'the commissioner' : TEAMNAME[role] + ' captain'}.` : 'Nothing is on the clock.'; return; }
+    D.sel = t.dataset.id; drawPool(); drawControls();
   });
-  $('skip').addEventListener('click', () => { audio(); if (window.__pickIsIn) window.__pickIsIn(); });
-  $('reset').addEventListener('click', () => { clearAll(); board = {}; running = false; $('run').disabled = false; $('skip').disabled = true; stage.classList.remove('busy'); resetStage(); buildStrips(); pickIdx = 0; $('pickNo').value = 0; syncPlayer(); $('strips').classList.remove('on'); });
-  buildStrips(); $('pickPlayer').value = PLAYERS[0].id;
-  $('pickNo').addEventListener('change', () => { pickIdx = +$('pickNo').value; });
-  window.__mock = { reveal, ORDER, runClockSkip: () => { $('pickNo').value = window.__i || 0; } };
+  $('bPlayer').addEventListener('change', (e) => { if (canPick()) { D.sel = e.target.value || null; drawPool(); drawControls(); } });
+  $('bConfirm').addEventListener('click', () => { audio(); if (canPick() && D.sel) doPick(D.sel, false); });
+  $('bStart').addEventListener('click', () => { audio(); if (D.status === 'ready') startClock(); });
+  $('bPause').addEventListener('click', () => {
+    if (D.status === 'live') { D.remain = D.deadline - performance.now(); clearInterval(clockTimer); clearTimeout(autoT); D.status = 'paused'; drawAll(); }
+    else if (D.status === 'paused') startClock(D.remain);
+  });
+  $('bUndo').addEventListener('click', () => {
+    if (!D.picks.length || !(D.status === 'live' || D.status === 'paused')) return;
+    clearInterval(clockTimer); const last = D.picks.pop(); D.cur = last.overall; D.sel = null; startClock();
+  });
+  $('bAuto').addEventListener('change', (e) => { autoOn = e.target.checked; audio(); if (autoOn) { if (D.status === 'ready') startClock(); else maybeAuto(); } else clearTimeout(autoT); });
+  $('bReset').addEventListener('click', resetDraft);
+  $('firstPick').addEventListener('change', resetDraft);
+  $('clockSecs').addEventListener('change', () => { if (D.status === 'ready') paintClock(secs()); });
+  resetDraft();
+  window.__room = { get D() { return D; }, doPick, startClock, canPick, avail, setScale: (v) => { SCALE = v; } };
 })();
 </script>
 </body>
