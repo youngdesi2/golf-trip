@@ -16,8 +16,31 @@ export const STATUS = ['setup', 'lobby', 'intro', 'coinflip', 'live', 'paused', 
 export const SCENES = {
   intro: ['video', 'blue-captain', 'green-captain', 'faceoff'],
   coinflip: ['coin', 'order'],
-  complete: ['rosters', 'closing', 'countdown'],
+  complete: ['pause', 'rosters', 'closing', 'countdown'],
 };
+/**
+ * THE SHOW CHAIN (autopilot). The show is a list of separate components that run one after another.
+ * It is event-driven, not clocked: a component runs until it SAYS it is finished (the `sceneDone` command,
+ * sent by the screen that is playing it), then a short built-in sleep (`gapMs`), then the next one starts.
+ * `maxMs` is only a watchdog so a closed screen can never stall the show forever.
+ * The draft step finishes by itself when the 18th pick lands, and then the dramatic pause begins.
+ */
+export const SHOW_SEQ = [
+  { key: 'lobby', status: 'lobby', scene: null, gapMs: 1500, maxMs: null },              // waits for showStart (or the optional startAt)
+  { key: 'video', status: 'intro', scene: 'video', gapMs: 1200, maxMs: 180000 },
+  { key: 'blue-captain', status: 'intro', scene: 'blue-captain', gapMs: 1500, maxMs: 40000 },
+  { key: 'green-captain', status: 'intro', scene: 'green-captain', gapMs: 1500, maxMs: 40000 },
+  { key: 'faceoff', status: 'intro', scene: 'faceoff', gapMs: 2000, maxMs: 40000 },
+  { key: 'order', status: 'coinflip', scene: 'order', gapMs: 1500, maxMs: 60000 },
+  { key: 'draft', status: 'live', scene: null, gapMs: 0, maxMs: null },                  // captains drive this one
+  { key: 'pause', status: 'complete', scene: 'pause', gapMs: 1000, maxMs: 30000 },
+  { key: 'rosters', status: 'complete', scene: 'rosters', gapMs: 2000, maxMs: 180000 },
+  { key: 'closing', status: 'complete', scene: 'closing', gapMs: 1500, maxMs: 240000 },
+  { key: 'countdown', status: 'complete', scene: 'countdown', gapMs: 0, maxMs: null },     // stays on screen
+];
+const stepIndex = (key) => SHOW_SEQ.findIndex((x) => x.key === key);
+const newShow = () => ({ autopilot: false, speed: 1, startAt: null, firstPick: 'coin', sceneKey: null, phase: 'idle', sleepUntil: null, watchdogAt: null, held: false, remainingMs: null, doneWhileHeld: false });
+
 const FORWARD = { setup: ['lobby'], lobby: ['intro', 'coinflip'], intro: ['coinflip'] };
 
 const fail = (code, message) => ({ ok: false, error: { code, message } });
@@ -36,7 +59,7 @@ export function createDraft({ id = 'main', captains, poolIds, secondsPerPick = 6
     teams: { blue: { captainId: captains.blue }, green: { captainId: captains.green } },
     poolIds: [...poolIds], secondsPerPick, graceMs, coinFlipPolicy, autoPick: { ...autoPick },
     queues: { blue: [], green: [] },
-    flip: null, firstPickTeam: null, order: [], scene: null,
+    flip: null, firstPickTeam: null, order: [], scene: null, show: newShow(),
     picks: [], currentOverall: null, deadline: null, remainingMs: null, clockLocked: false,
     createdAt: t, updatedAt: t,
   };
@@ -62,7 +85,7 @@ export function getView(s, now = 0) {
     id: s.id, version: s.version, status: s.status, serverNow: now,
     secondsPerPick: s.secondsPerPick, graceMs: s.graceMs, coinFlipPolicy: s.coinFlipPolicy,
     captains: { blue: s.teams.blue.captainId, green: s.teams.green.captainId },
-    flip: s.flip, firstPickTeam: s.firstPickTeam, scene: s.scene,
+    flip: s.flip, firstPickTeam: s.firstPickTeam, scene: s.scene, show: s.show,
     order: s.order, picks: effectivePicks(s), totalPicks: s.order.length,
     currentOverall: s.currentOverall,
     onClock: slot && { ...slot, captainId: s.teams[slot.team].captainId },
@@ -132,6 +155,7 @@ function recordPick(c, team, playerId, { auto, by, via }) {
   if (effectivePicks(s).length >= last) {
     s.status = 'complete'; s.currentOverall = null; s.deadline = null; s.remainingMs = null; s.clockLocked = false;
     emit('complete', { picks: effectivePicks(s).length });
+    if (s.show.autopilot && s.show.sceneKey === 'draft') enterStep(c, 'pause');
   } else {
     s.currentOverall = overall + 1;
     s.deadline = now + clockMs(s);
@@ -146,6 +170,47 @@ function autoPickNow(c, by) {
   const choice = chooseAutoPick(s, slot.team, players, rng);
   if (!choice) return fail('NO_PLAYERS_LEFT', 'The pool is empty');
   recordPick(c, slot.team, choice.playerId, { auto: true, by, via: choice.via });
+}
+
+/* ----- the show chain machinery ----- */
+function sleepAfter(c, key) {
+  const { s, now, emit } = c, sh = s.show, step = SHOW_SEQ[stepIndex(key)];
+  if (sh.held) { sh.doneWhileHeld = true; return; }      // finished while held: the sleep starts when released
+  sh.phase = 'sleeping'; sh.sleepUntil = now + Math.round((step.gapMs || 0) / sh.speed); sh.watchdogAt = null;
+  emit('show-done', { step: key });
+}
+function enterStep(c, key) {
+  const { s, now, rng, emit } = c, sh = s.show, step = SHOW_SEQ[stepIndex(key)];
+  sh.sceneKey = key; sh.phase = 'running'; sh.sleepUntil = null; sh.doneWhileHeld = false; sh.remainingMs = null;
+  sh.watchdogAt = step.maxMs ? now + Math.round(step.maxMs / Math.max(sh.speed, 1)) : null;
+  s.status = step.status; s.scene = step.scene;
+  if (key === 'order' && !s.firstPickTeam) {                // decide who picks first: the preset, or an automatic coin flip
+    if (sh.firstPick === 'blue' || sh.firstPick === 'green') setOrder(s, sh.firstPick, emit);
+    else {
+      const result = rng() < 0.5 ? 'heads' : 'tails', winner = result === 'heads' ? 'blue' : 'green';
+      s.flip = { result, winner, calls: { blue: 'heads', green: 'tails' } }; emit('coinflip', { ...s.flip, policy: 'autopilot' });
+      setOrder(s, winner, emit); s.scene = 'coin';
+    }
+  }
+  if (key === 'draft') {                                    // the clock starts and the captains take over
+    s.currentOverall = 1; s.deadline = now + clockMs(s); s.remainingMs = null; s.clockLocked = false;
+    emit('start', { firstPickTeam: s.firstPickTeam, totalPicks: s.order.length });
+  }
+  emit('show', { step: key, scene: s.scene, status: s.status });
+}
+/** Moves the chain along if anything is due. Called from tick, so it needs no scheduler. */
+function advanceShow(c) {
+  const { s, now } = c, sh = s.show;
+  if (!sh.autopilot || sh.held || !sh.sceneKey) return false;
+  const i = stepIndex(sh.sceneKey); if (i < 0 || i >= SHOW_SEQ.length - 1) return false;
+  if (sh.phase === 'running') {
+    if (sh.sceneKey === 'lobby') { if (sh.startAt != null && now >= sh.startAt) { sleepAfter(c, 'lobby'); return true; } return false; }
+    if (sh.sceneKey === 'draft') return false;
+    if (sh.watchdogAt != null && now >= sh.watchdogAt) { c.emit('show-timeout', { step: sh.sceneKey }); sleepAfter(c, sh.sceneKey); return true; }
+    return false;
+  }
+  if (sh.phase === 'sleeping' && now >= sh.sleepUntil) { enterStep(c, SHOW_SEQ[i + 1].key); return true; }
+  return false;
 }
 
 const HANDLERS = {
@@ -271,11 +336,13 @@ const HANDLERS = {
     recordPick(c, slot.team, cmd.playerId, { auto: false, by: isCommish(role) ? 'commissioner' : 'captain' });
   },
 
-  /** Anyone may call it. The server only acts once the clock plus grace has really run out. */
+  /** Anyone may call it. Moves the show chain along and settles an expired pick clock. Idempotent, needs no scheduler. */
   tick(c) {
     const { s, now } = c;
-    if (s.status !== 'live' || s.deadline == null || now < s.deadline + s.graceMs) return { noop: true };
-    return autoPickNow(c, 'timer');
+    let changed = false;
+    for (let i = 0; i < 12 && advanceShow(c); i++) changed = true;      // catches up if nobody called for a while
+    if (s.status === 'live' && s.deadline != null && !s.clockLocked && now >= s.deadline + s.graceMs) { const r = autoPickNow(c, 'timer'); if (r && r.ok === false) return r; changed = true; }
+    return changed ? undefined : { noop: true };
   },
 
   /** Commissioner: spends the clock now by making the auto-pick for the team on the clock. */
@@ -287,6 +354,12 @@ const HANDLERS = {
 
   pause({ s, role, now, emit }) {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can pause');
+    if (s.status !== 'live' && s.show.autopilot && s.show.sceneKey && s.show.sceneKey !== 'countdown') {
+      // between components the show is simply held. The component that is playing finishes naturally, then nothing new starts.
+      const sh = s.show; if (sh.held) return { noop: true };
+      sh.held = true; sh.remainingMs = sh.phase === 'sleeping' ? Math.max(0, sh.sleepUntil - now) : null;
+      emit('pause', { scope: 'show', step: sh.sceneKey }); return;
+    }
     if (s.status !== 'live') return fail('BAD_STATE', 'The draft is not live');
     if (!s.clockLocked) s.remainingMs = Math.max(0, s.deadline - now);
     s.deadline = null; s.status = 'paused';
@@ -295,6 +368,12 @@ const HANDLERS = {
 
   resume({ s, role, now, emit }) {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can resume');
+    if (s.show.held) {
+      const sh = s.show; sh.held = false;
+      if (sh.phase === 'sleeping') sh.sleepUntil = now + (sh.remainingMs ?? 0);
+      else if (sh.doneWhileHeld) { sh.doneWhileHeld = false; const st = SHOW_SEQ[stepIndex(sh.sceneKey)]; sh.phase = 'sleeping'; sh.sleepUntil = now + Math.round((st.gapMs || 0) / sh.speed); }
+      sh.remainingMs = null; emit('resume', { scope: 'show', step: sh.sceneKey }); return;
+    }
     if (s.status !== 'paused') return fail('BAD_STATE', 'The draft is not paused');
     if (!s.clockLocked) { s.deadline = now + s.remainingMs; s.remainingMs = null; }
     s.status = 'live';
@@ -317,9 +396,74 @@ const HANDLERS = {
     if (!last || !['live', 'paused', 'complete'].includes(s.status)) return fail('NOTHING_TO_UNDO', 'There is no pick to undo');
     last.undone = true; s.clockLocked = false;
     s.currentOverall = last.overall;
-    if (s.status === 'complete') { s.status = 'live'; s.scene = null; }
+    if (s.status === 'complete') { s.status = 'live'; s.scene = null; if (s.show.autopilot) { s.show.sceneKey = 'draft'; s.show.phase = 'running'; s.show.sleepUntil = null; s.show.watchdogAt = null; s.show.held = false; } }
     if (s.status === 'live') { s.deadline = now + clockMs(s); s.remainingMs = null; } else s.remainingMs = clockMs(s);
     emit('undo', { overall: last.overall, playerId: last.playerId, team: last.team });
+  },
+
+  /** Commissioner turns the self-running show on or off. Optional: startAt (epoch ms), firstPick ('blue' | 'green' | 'coin'), speed. */
+  autopilot({ s, cmd, role, emit }) {
+    if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can run the show');
+    if (cmd.on === false) { s.show.autopilot = false; s.show.held = false; emit('autopilot', { on: false }); return; }
+    if (!['setup', 'lobby'].includes(s.status)) return fail('BAD_STATE', 'Autopilot starts from the lobby');
+    if (cmd.firstPick !== undefined && !['blue', 'green', 'coin'].includes(cmd.firstPick)) return fail('INVALID', 'firstPick must be "blue", "green" or "coin"');
+    if (cmd.speed !== undefined && !(cmd.speed >= 0.25 && cmd.speed <= 4)) return fail('INVALID', 'speed must be 0.25 to 4');
+    if (cmd.startAt != null && !Number.isFinite(cmd.startAt)) return fail('INVALID', 'startAt must be a time in milliseconds');
+    s.show = { ...newShow(), autopilot: true, speed: cmd.speed ?? 1, startAt: cmd.startAt ?? null, firstPick: cmd.firstPick ?? 'coin', sceneKey: 'lobby', phase: 'running' };
+    s.status = 'lobby'; s.scene = null;
+    emit('autopilot', { on: true, startAt: s.show.startAt, firstPick: s.show.firstPick, speed: s.show.speed });
+  },
+
+  /** The screen playing a component reports that it finished. This is the "interrupt" that starts the sleep and then the next component. */
+  sceneDone(c) {
+    const { s, cmd, role } = c;
+    if (!isCommish(role)) return fail('FORBIDDEN', 'Only the playing screen (signed in as commissioner) can report a scene finished');
+    const sh = s.show; if (!sh.autopilot || cmd.key !== sh.sceneKey || sh.phase !== 'running' || ['lobby', 'draft', 'countdown'].includes(sh.sceneKey)) return { noop: true };
+    sleepAfter(c, sh.sceneKey);
+  },
+
+  /** Start the show now instead of waiting for startAt. */
+  showStart(c) {
+    const { s, role } = c; if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can start the show');
+    if (!s.show.autopilot || s.show.sceneKey !== 'lobby' || s.show.phase !== 'running') return fail('BAD_STATE', 'The show is not waiting in the lobby');
+    s.show.held = false; sleepAfter(c, 'lobby'); s.show.sleepUntil = c.now;
+  },
+
+  /** Cut the current component short: its sleep is skipped and the next one starts. */
+  skipScene(c) {
+    const { s, role } = c; if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can skip');
+    const sh = s.show; if (!sh.autopilot || !sh.sceneKey) return fail('BAD_STATE', 'Autopilot is off');
+    if (['draft', 'countdown'].includes(sh.sceneKey)) return fail('BAD_STATE', sh.sceneKey === 'draft' ? 'The captains drive the draft. Use skip on the pick clock.' : 'That is the last scene');
+    sh.held = false; enterStep(c, SHOW_SEQ[stepIndex(sh.sceneKey) + 1].key);
+  },
+
+  /** Jump to any scene in the current phase. */
+  gotoScene(c) {
+    const { s, cmd, role } = c; if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can jump');
+    const sh = s.show; if (!sh.autopilot) return fail('BAD_STATE', 'Autopilot is off');
+    const target = SHOW_SEQ.find((x) => x.key === cmd.key); if (!target || target.key === 'draft') return fail('INVALID', 'Unknown or unavailable scene');
+    const post = s.status === 'complete', targetPost = ['pause', 'rosters', 'closing', 'countdown'].includes(target.key);
+    if (post !== targetPost) return fail('BAD_STATE', post ? 'The draft is over: only the finale scenes are available' : 'The draft has not finished: only the opening scenes are available');
+    sh.held = false; enterStep(c, target.key);
+  },
+
+  /** Faster or slower. Scales the sleeps between components (and, on the screens, the animations). */
+  speed({ s, cmd, role, now, emit }) {
+    if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can change the speed');
+    if (!(cmd.x >= 0.25 && cmd.x <= 4)) return fail('INVALID', 'speed must be 0.25 to 4');
+    const sh = s.show, old = sh.speed; sh.speed = cmd.x;
+    if (sh.phase === 'sleeping' && !sh.held) sh.sleepUntil = now + Math.round((sh.sleepUntil - now) * old / cmd.x);
+    if (sh.held && sh.remainingMs != null) sh.remainingMs = Math.round(sh.remainingMs * old / cmd.x);
+    emit('speed', { x: cmd.x });
+  },
+
+  /** Lengthen the sleep before the next component (to slow things down). */
+  extendSleep({ s, cmd, role, emit }) {
+    if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can change the pace');
+    const ms = Math.min(300000, Math.max(0, cmd.ms | 0)), sh = s.show;
+    if (!sh.autopilot || sh.phase !== 'sleeping') return fail('BAD_STATE', 'There is no sleep to extend right now');
+    if (sh.held) sh.remainingMs = (sh.remainingMs ?? 0) + ms; else sh.sleepUntil += ms;
+    emit('extend', { ms });
   },
 
   /** Captains rank players for their own auto-picks. The commissioner can set either team's list. */
@@ -337,6 +481,7 @@ const HANDLERS = {
   reset({ s, role, emit }) {
     if (!isCommish(role)) return fail('FORBIDDEN', 'Only the commissioner can reset');
     for (const p of s.picks) p.undone = true;
+    s.show = { ...newShow(), autopilot: s.show.autopilot, speed: s.show.speed, firstPick: s.show.firstPick, sceneKey: s.show.autopilot ? 'lobby' : null, phase: s.show.autopilot ? 'running' : 'idle' };
     s.status = 'lobby'; s.scene = null; s.flip = null; s.firstPickTeam = null; s.order = [];
     s.currentOverall = null; s.deadline = null; s.remainingMs = null; s.clockLocked = false; s.queues = { blue: [], green: [] };
     emit('reset', {});

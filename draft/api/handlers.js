@@ -51,23 +51,23 @@ export function createApi({ store, now = Date.now, rng = Math.random }) {
       const players = await playersMap(draftId);
       const t = now();
       const ctx = { now: t, role, rng, players };
-      let state = base;
+      let state = base, dirty = false;
       const events = [];
 
       const lazy = applyCommand(state, { type: 'tick' }, ctx);
-      if (lazy.ok && !lazy.noop) { state = lazy.state; events.push(...lazy.events); }
+      if (lazy.ok && !lazy.noop) { state = lazy.state; events.push(...lazy.events); dirty = true; }
 
       let failure = null;
       if (cmd.type !== 'tick') {
         const r = applyCommand(state, cmd, ctx);
         if (!r.ok) failure = r.error;
-        else if (!r.noop) { state = r.state; events.push(...r.events); }
+        else if (!r.noop) { state = r.state; events.push(...r.events); dirty = true; }
       }
 
-      if (events.length) {
+      if (dirty) {      // save whenever the state changed, even if no event was produced
         try { await store.putDraft(draftId, state, base.version); }
         catch (e) { if (e instanceof VersionConflict) continue; throw e; }
-        await store.appendEvents(draftId, events);
+        if (events.length) await store.appendEvents(draftId, events);
       }
       const view = getView(state, t);
       if (failure) return errorReply(failure, { draft: view });
