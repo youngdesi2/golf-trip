@@ -411,6 +411,19 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 @media (prefers-reduced-motion: reduce) { .fl, .sfl { animation:none; opacity:0; } .pn-clock.mine, .pn-over .ban { animation:none; } }
 
 @media (max-width:900px) { header.top .wrap { gap:8px; } .tabs { order:3; flex:1 0 100%; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; } .tabs::-webkit-scrollbar { display:none; } .tab { flex:none; white-space:nowrap; } }
+
+.pn-top-r { display:flex; align-items:center; gap:2cqw; } .pn-so { background:none; border:0; color:var(--muted); font-family:var(--mono); font-size:2.4cqw; letter-spacing:.08em; text-decoration:underline; text-underline-offset:.8cqw; cursor:pointer; padding:0; }
+.pn-pinwrap { flex:1; display:flex; flex-direction:column; align-items:center; padding:5cqw 9cqw 6cqw; text-align:center; }
+.pn-pl { font-family:var(--mono); font-size:2.6cqw; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin-top:3cqw; }
+.pn-pt { font-family:var(--display); font-weight:900; font-size:12cqw; text-transform:uppercase; color:var(--tc); line-height:1; margin:1.4cqw 0 6cqw; text-shadow:0 0 6cqw color-mix(in srgb, var(--tc) 50%, transparent); }
+.pn-dots { display:flex; gap:3.6cqw; margin-bottom:3.4cqw; } .pn-dots i { width:4.6cqw; height:4.6cqw; border-radius:50%; border:.6cqw solid var(--tc); transition:background .15s, transform .15s; } .pn-dots i.f { background:var(--tc); transform:scale(1.1); }
+.pn-dots.shake { animation:pinShake .4s; } @keyframes pinShake { 20%, 60% { transform:translateX(-3cqw); } 40%, 80% { transform:translateX(3cqw); } }
+.pn-pm { min-height:8cqw; font-family:var(--mono); font-size:2.8cqw; line-height:1.4; color:#ff8573; }
+.pn-keys { display:grid; grid-template-columns:repeat(3, 1fr); gap:3cqw; width:100%; margin-top:1cqw; }
+.pn-keys button { aspect-ratio:1.55; border-radius:3.4cqw; border:1px solid var(--rule); background:rgba(255,255,255,.05); color:var(--chalk); font-family:var(--display); font-weight:800; font-size:8.4cqw; cursor:pointer; transition:transform .1s, background .15s; } .pn-keys button.go { background:color-mix(in srgb, var(--tc) 35%, transparent); border-color:var(--tc); }
+.pn-keys button:active { transform:scale(.93); background:color-mix(in srgb, var(--tc) 30%, transparent); } .pn-keys button:disabled { opacity:.3; cursor:default; }
+.pn-ph { margin-top:auto; font-family:var(--mono); font-size:2.6cqw; color:var(--muted); letter-spacing:.06em; }
+@media (prefers-reduced-motion: reduce) { .pn-dots.shake { animation:none; } }
 </style>
 </head>
 <body>
@@ -638,6 +651,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     <button class="btn ghost sm" id="pPause" type="button" disabled>Pause</button>
     <button class="btn ghost sm" id="pUndo" type="button" disabled>Undo last pick</button>
     <button class="btn ghost sm" id="pReset" type="button">Reset</button>
+    <button class="btn ghost sm" id="pSignOut" type="button" title="What happens when the commissioner changes a captain PIN">Sign captains out</button>
     <label>Bot captain<select id="pBot"><option value="">None: I play both</option><option value="blue">Team Blue plays itself</option><option value="green" selected>Team Green plays itself</option></select></label>
     <label>Zoom lag on phones<select id="pLag"><option value="0">0 sec</option><option value="2000" selected>2 sec</option><option value="4000">4 sec</option></select></label>
     <label>Clock (demo)<select id="pClock"><option value="12">12 sec (demo)</option><option value="20">20 sec</option><option value="60">60 sec (real)</option></select></label>
@@ -1540,7 +1554,8 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   window.__cl = { goClose, cl };
 
   /* ---------- PHONES: spectator and both captains, live on the same draft ---------- */
-  const PH = { ui: { spec: { tab: 'board' }, blue: { tab: 'pool', sel: null, q: '', sort: 'hcp' }, green: { tab: 'pool', sel: null, q: '', sort: 'hcp' } }, delay: 2000, bot: 'green', t: [], lastFl: 0 };
+  const DEMO_PINS = { blue: '7421', green: '30518' };   // demo only, and different lengths on purpose (4 to 8 digits are allowed). The real PINs are set by the commissioner at setup, kept out of the repo, and stored hashed.
+  const PH = { auth: { blue: false, green: false }, pin: { blue: { v: '', fails: 0, lock: 0, msg: '' }, green: { v: '', fails: 0, lock: 0, msg: '' } }, ui: { spec: { tab: 'board' }, blue: { tab: 'pool', sel: null, q: '', sort: 'hcp' }, green: { tab: 'pool', sel: null, q: '', sort: 'hcp' } }, delay: 2000, bot: 'green', t: [], lastFl: 0 };
   const ROLES = ['spec', 'blue', 'green'], REACT = ['🔥', '👏', '😂', '😱', '💀', '🐐'];
   const PTABS = { spec: [['board', 'Board'], ['teams', 'Teams'], ['pool', 'Pool']], blue: [['pool', 'Pool'], ['team', 'My team'], ['queue', 'Queue']], green: [['pool', 'Pool'], ['team', 'My team'], ['queue', 'Queue']] };
   const pnAv = (p) => p.photo ? `<span class="pn-av" style="background:url(${p.photo}) 50% 20%/cover"></span>` : `<span class="pn-av" style="--h:${p.hue}">${SIL}</span>`;
@@ -1560,7 +1575,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
       return pnRow(p, { sel: forCaptain && u.sel === p.id, pa: forCaptain && mine ? 'sel' : '', cls: forCaptain && !mine ? 'nope' : '', act: forCaptain ? `<button class="pn-q ${inQ ? 'on' : ''}" data-pa="q" data-id="${p.id}" aria-label="${inQ ? 'Remove from' : 'Add to'} auto-pick queue">${inQ ? '✓' : '+'}</button>` : '' });
     }).join('');
   }
-  function canPickAs(role) { return role !== 'spec' && D.status === 'live' && slotOf(D.cur).team === role; }
+  function canPickAs(role) { return role !== 'spec' && PH.auth[role] && D.status === 'live' && slotOf(D.cur).team === role; }
   function bodyFor(role, tab) {
     const u = PH.ui[role];
     if (role === 'spec') {
@@ -1579,8 +1594,16 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     const q = D.queues[role].filter((id) => !D.picks.some((x) => x.id === id));
     return `<p class="pn-note">If your clock runs out, the first available player here is picked for you. After that, the lowest handicap. Add players with the + button in the Pool tab.</p>` + (q.length ? q.map((id, i) => pnRow(byId[id], { n: i + 1, cls: i === 0 ? 'sel' : '', act: `<span class="pn-mv"><button data-pa="qup" data-id="${id}" aria-label="Move up">▲</button><button data-pa="qdn" data-id="${id}" aria-label="Move down">▼</button><button data-pa="qrm" data-id="${id}" aria-label="Remove">✕</button></span>` })).join('') : '<p class="pn-note">Your queue is empty.</p>');
   }
+  function drawPin(role, el, shake) {
+    const p = PH.pin[role], locked = p.lock > Date.now(), tmn = role;
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map((k) => `<button class="${k === 'go' ? 'go' : ''}" data-pa="key" data-v="${k}" ${locked ? 'disabled' : ''} aria-label="${k === 'del' ? 'Delete' : k === 'go' ? 'Enter' : k}">${k === 'del' ? '\u232b' : k === 'go' ? '\u2713' : k}</button>`).join('');
+    el.dataset.team = tmn;
+    el.querySelector('.pn-screen').innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><span class="pn-chip">${PROLE_LABEL[role]}</span></div><div class="pn-pinwrap"><div class="pn-pl">Captain sign-in</div><div class="pn-pt">${TEAMNAME[role]}</div><div class="pn-dots ${shake ? 'shake' : ''}">${Array.from({ length: Math.max(4, p.v.length) }, (_, i) => `<i class="${i < p.v.length ? 'f' : ''}"></i>`).join('')}</div><div class="pn-pm">${esc(locked ? 'Too many tries. Try again in ' + Math.ceil((p.lock - Date.now()) / 1000) + 's.' : p.msg)}</div><div class="pn-keys">${keys}</div><div class="pn-ph">Demo PIN for this phone: ${DEMO_PINS[role]}</div></div>`;
+  }
   function drawPhone(role) {
-    if (!D || !ORD.length) return; const el = $('pn-' + role); if (!el) return; const u = PH.ui[role], st = D.status;
+    if (!D || !ORD.length) return; const el = $('pn-' + role); if (!el) return;
+    if (role !== 'spec' && !PH.auth[role]) { drawPin(role, el); return; }
+    const u = PH.ui[role], st = D.status;
     const sl = slotOf(D.cur), active = ['live', 'paused', 'locked', 'reveal'].includes(st), clockTeam = active ? sl.team : null;
     const mine = canPickAs(role), tm = clockTeam || (role === 'spec' ? 'blue' : role); el.dataset.team = tm;
     const locked = st === 'locked' || st === 'reveal';
@@ -1598,7 +1621,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     else foot = `<div class="pn-wait">${st === 'ready' ? 'Waiting for the draft to start' : st === 'complete' ? 'The draft is over' : locked ? 'The pick is in. Watch the big screen.' : 'Not your pick yet. Scout the pool and set your queue.'}</div>`;
     const scr = el.querySelector('.pn-screen'), kept = scr.querySelector('.pn-body'), top = kept ? kept.scrollTop : 0;
     const active0 = document.activeElement, hadFocus = active0 && active0.classList && active0.classList.contains('pn-search') && el.contains(active0), caret = hadFocus ? active0.selectionStart : 0;
-    scr.innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><span class="pn-chip">${PROLE_LABEL[role]}</span></div>${clock}<div class="pn-tabs">${tabs.map((x) => `<button data-pa="tab" data-v="${x[0]}" aria-pressed="${x[0] === tab}">${x[1]}</button>`).join('')}</div><div class="pn-body">${bodyFor(role, tab)}</div><div class="pn-foot">${foot}</div>`;
+    scr.innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><span class="pn-top-r">${role === 'spec' ? '' : '<button class="pn-so" data-pa="signout">Sign out</button>'}<span class="pn-chip">${PROLE_LABEL[role]}</span></span></div>${clock}<div class="pn-tabs">${tabs.map((x) => `<button data-pa="tab" data-v="${x[0]}" aria-pressed="${x[0] === tab}">${x[1]}</button>`).join('')}</div><div class="pn-body">${bodyFor(role, tab)}</div><div class="pn-foot">${foot}</div>`;
     const nb = scr.querySelector('.pn-body'); nb.scrollTop = top;
     if (hadFocus) { const si = scr.querySelector('.pn-search'); if (si) { si.focus(); si.setSelectionRange(caret, caret); } }
     $('pBot') && 0;
@@ -1634,6 +1657,20 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   function phoneRole(node) { const f = node.closest('.pn'); return f ? f.id.replace('pn-', '') : null; }
   $('phones').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pa]'); if (!b) return; const role = phoneRole(b); if (!role) return; const a = b.dataset.pa, u = PH.ui[role]; audio();
+    if (a === 'key') {
+      const p = PH.pin[role]; if (p.lock > Date.now()) return; const k = b.dataset.v; p.msg = '';
+      if (k === 'del') p.v = p.v.slice(0, -1);
+      else if (k === 'go') {
+        if (p.v.length < 4) { p.msg = 'PINs are 4 to 8 digits.'; drawPin(role, $('pn-' + role), true); return; }
+        if (p.v === DEMO_PINS[role]) { PH.auth[role] = true; p.v = ''; p.fails = 0; p.msg = ''; play('land'); drawPhone(role); PHK.draw(); return; }
+        p.fails++; p.v = ''; play('hit1');
+        if (p.fails >= 5) { p.lock = Date.now() + 30000; p.fails = 0; setTimeout(() => PHK.draw(), 30100); const iv = setInterval(() => { if (PH.pin[role].lock <= Date.now()) clearInterval(iv); if (!PH.auth[role]) drawPhone(role); }, 1000); }
+        else p.msg = `That PIN did not work. ${5 - p.fails} ${5 - p.fails === 1 ? 'try' : 'tries'} left.`;
+        drawPin(role, $('pn-' + role), true); return;
+      } else if (p.v.length < 8) p.v += k;
+      drawPin(role, $('pn-' + role)); return;
+    }
+    if (a === 'signout') { PH.auth[role] = false; PH.pin[role].msg = ''; PH.ui[role].sel = null; drawPhone(role); return; }
     if (a === 'tab') { u.tab = b.dataset.v; drawPhone(role); }
     else if (a === 'sort') { u.sort = b.dataset.v; drawPhone(role); }
     else if (a === 'sel') { if (!canPickAs(role)) return; u.sel = b.dataset.id; drawPhone(role); }
@@ -1658,12 +1695,14 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   });
   $('pUndo').addEventListener('click', () => { if (!D.picks.length || !(D.status === 'live' || D.status === 'paused')) return; clearInterval(clockTimer); const last = D.picks.pop(); D.cur = last.overall; D.sel = null; startClock(); });
   $('pReset').addEventListener('click', () => { $('bReset').click(); });
+  $('pSignOut').addEventListener('click', () => { ['blue', 'green'].forEach((r) => { PH.auth[r] = false; PH.pin[r].v = ''; PH.pin[r].msg = ''; PH.ui[r].sel = null; }); PHK.draw(); });
   $('pBot').addEventListener('change', (e) => { PH.bot = e.target.value; if (D.status === 'live') maybeAuto(); });
   $('pLag').addEventListener('change', (e) => { PH.delay = +e.target.value; });
   $('pClock').addEventListener('change', (e) => { $('clockSecs').value = e.target.value; $('clockSecs').dispatchEvent(new Event('change')); });
   $('clockSecs').addEventListener('change', () => { $('pClock').value = $('clockSecs').value; });
   seg('len4', (v) => { SCALE = +v; document.querySelectorAll('#len button, #len2 button, #len3 button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
   PHK.draw();
+  PH.signIn = (r) => { PH.auth[r] = true; PHK.draw(); };
   window.__ph = PH;
 
 })();

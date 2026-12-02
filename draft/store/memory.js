@@ -11,14 +11,16 @@ import { VersionConflict } from './errors.js';
  *   appendEvents(id, events)               -> void   (append-only log)
  *   listEvents(id, afterSeq)               -> events with seq > afterSeq, in order
  *   getPlayers(id) / putPlayers(id, list)  -> profiles
- *   putRoles(id, { [tokenHash]: role })    -> void
+ *   putRoles(id, { [tokenHash]: role })    -> void   (role = { type, team?, key, exp? })
  *   getRole(id, tokenHash)                 -> role | null
+ *   putPins(id, { blue, green, commissioner }) / getPins(id)  -> salted PIN hashes only
+ *   revokeSessions(id, key, exceptHash?)   -> removes every session token for that role key
  *   rateLimit(key, windowMs, max, now)     -> boolean (true = allowed)
  */
 const clone = (x) => (x === undefined ? undefined : structuredClone(x));
 
 export function createMemoryStore() {
-  const drafts = new Map(), events = new Map(), players = new Map(), roles = new Map(), rates = new Map();
+  const drafts = new Map(), events = new Map(), players = new Map(), roles = new Map(), rates = new Map(), pins = new Map();
   return {
     async getDraft(id) { return clone(drafts.get(id)) ?? null; },
     async putDraft(id, state, expectedVersion) {
@@ -36,6 +38,12 @@ export function createMemoryStore() {
     async putPlayers(id, list) { players.set(id, clone(list)); },
     async putRoles(id, map) { roles.set(id, { ...(roles.get(id) || {}), ...clone(map) }); },
     async getRole(id, tokenHash) { return clone((roles.get(id) || {})[tokenHash]) ?? null; },
+    async putPins(id, map) { pins.set(id, { ...(pins.get(id) || {}), ...clone(map) }); },
+    async getPins(id) { return clone(pins.get(id) || {}); },
+    async revokeSessions(id, key, exceptHash) {
+      const m = roles.get(id) || {};
+      for (const h of Object.keys(m)) if (m[h].key === key && h !== exceptHash) delete m[h];
+    },
     async rateLimit(key, windowMs, max, now) {
       const hits = (rates.get(key) || []).filter((t) => now - t < windowMs);
       if (hits.length >= max) { rates.set(key, hits); return false; }

@@ -84,9 +84,10 @@ All in `draft/engine/`. Players are referenced everywhere by stable slug id.
 - Optimistic locking with retry: two simultaneous requests cannot both win a slot.
 - The pick clock is server time. A 1.5s grace absorbs network lag. After that the server auto-picks: the captain's ranked queue first, then lowest handicap. Marked `auto` for the recap jokes. Any client can call `tick`, so no scheduler is needed, and the clock is also settled before every command.
 - Undo removes only the latest pick and restores the clock. Reset returns to the lobby and keeps the history.
-- Tokens: four secret links (spectator, blue captain, green captain, commissioner). Only hashes are stored.
+- Access (no accounts): the room link lets anyone watch and react. Each captain and the commissioner has a PIN of 4 to 8 digits (each different). Typing it on the room page signs that person in as that role. PINs are stored only as salted hashes, never in the repo. Sessions last 12 hours. Guessing is limited to 8 tries per 10 minutes per device. The commissioner can change a PIN at any time, which signs out everyone using the old one.
 
 ## 8. API **[built, transport-agnostic]**
+Added: `POST /draft/:id/login` (a PIN returns a session token for that role) and `POST /draft/:id/pins` (commissioner changes a PIN).
 All routes need `Authorization: Bearer <token>`.
 - `GET /draft/:id`: current view with `serverNow`, on the clock, rosters, available players
 - `GET /draft/:id/players`: player cards (commissioner also sees what is missing)

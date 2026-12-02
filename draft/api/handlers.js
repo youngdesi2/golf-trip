@@ -1,7 +1,7 @@
 import { applyCommand, getView, COMMANDS } from '../engine/draft.js';
 import { toPublicPlayer, toCommissionerPlayer } from '../engine/schema.js';
 import { VersionConflict } from '../store/errors.js';
-import { authenticate, bearer } from './auth.js';
+import { authenticate, bearer, hashToken, makeToken, hashPin, verifyPin, PIN_RE, PIN_ROLES, SESSION_MS } from './auth.js';
 
 /**
  * Transport-agnostic API. A Lambda handler, a local dev server and the tests all call handle().
@@ -17,6 +17,9 @@ import { authenticate, bearer } from './auth.js';
  *   GET  /draft/:id/events        event log, ?after=<seq> to catch up after a dropped connection
  *   POST /draft/:id/commands      { type, ...payload }  see COMMANDS in engine/draft.js
  *   POST /draft/:id/reactions     { emoji }  throttled, broadcast only, never stored
+ *   POST /draft/:id/login         { pin }  any valid token. A correct captain or commissioner PIN returns a session token for that role.
+ *                                 Attempts are limited per client, so a PIN cannot be guessed.
+ *   POST /draft/:id/pins          { role, pin }  commissioner only. Changes that role's PIN and signs out everyone using the old one.
  */
 const STATUS_FOR = {
   FORBIDDEN: 403, UNKNOWN_COMMAND: 400, INVALID: 400,
@@ -25,6 +28,7 @@ const STATUS_FOR = {
 };
 const EMOJI = new Set(['🔥', '👏', '😂', '😱', '💀', '🐐', '🍺', '⛳', '🚨']);
 const MAX_RETRIES = 4;
+const LOGIN_WINDOW_MS = 10 * 60 * 1000, LOGIN_MAX = 8;
 
 const reply = (status, body, broadcast) => ({ status, body, ...(broadcast ? { broadcast } : {}) });
 const errorReply = (error, extra = {}) => reply(STATUS_FOR[error.code] || 400, { error, ...extra });
@@ -74,11 +78,11 @@ export function createApi({ store, now = Date.now, rng = Math.random }) {
 
   async function handle(req) {
     const { method = 'GET', path = '', query = {}, headers = {}, body } = req;
-    const m = /^\/draft\/([\w-]+)(?:\/(players|events|commands|reactions))?\/?$/.exec(path);
+    const m = /^\/draft\/([\w-]+)(?:\/(players|events|commands|reactions|login|pins))?\/?$/.exec(path);
     if (!m) return reply(404, { error: { code: 'NOT_FOUND', message: 'Unknown route' } });
     const [, draftId, sub] = m;
 
-    const role = await authenticate(store, draftId, bearer(headers));
+    const role = await authenticate(store, draftId, bearer(headers), now());
     if (!role) return reply(401, { error: { code: 'UNAUTHORIZED', message: 'Missing or invalid token' } });
 
     if (!sub && method === 'GET') {
@@ -105,6 +109,28 @@ export function createApi({ store, now = Date.now, rng = Math.random }) {
       const ok = await store.rateLimit(`react:${draftId}:${role.type}:${role.team ?? ''}:${bearer(headers)}`, 1000, 3, now());
       if (!ok) return reply(429, { error: { code: 'THROTTLED', message: 'Slow down' } });
       return reply(200, { ok: true }, { reaction: { emoji: body.emoji, t: new Date(now()).toISOString() } });
+    }
+    if (sub === 'login' && method === 'POST') {
+      const ok = await store.rateLimit(`login:${draftId}:${req.clientId || bearer(headers)}`, LOGIN_WINDOW_MS, LOGIN_MAX, now());
+      if (!ok) return reply(429, { error: { code: 'TOO_MANY_TRIES', message: 'Too many tries. Wait a few minutes and try again.' } });
+      const pin = String(body?.pin ?? '');
+      const rec = await store.getPins(draftId);
+      const hit = PIN_RE.test(pin) ? PIN_ROLES.filter((k) => rec[k] && verifyPin(pin, rec[k]))[0] : null;
+      if (!hit) return reply(401, { error: { code: 'BAD_PIN', message: 'That PIN did not work.' } });
+      const session = hit === 'commissioner' ? { type: 'commissioner', key: hit } : { type: 'captain', team: hit, key: hit };
+      const token = makeToken(), exp = now() + SESSION_MS;
+      await store.putRoles(draftId, { [hashToken(token)]: { ...session, exp } });
+      return reply(200, { token, role: { type: session.type, ...(session.team ? { team: session.team } : {}) }, expiresAt: new Date(exp).toISOString() });
+    }
+    if (sub === 'pins' && method === 'POST') {
+      if (role.type !== 'commissioner') return reply(403, { error: { code: 'FORBIDDEN', message: 'Only the commissioner can change PINs' } });
+      const target = body?.role, pin = String(body?.pin ?? '');
+      if (!PIN_ROLES.includes(target) || !PIN_RE.test(pin)) return reply(400, { error: { code: 'INVALID', message: 'role must be blue, green or commissioner, and the PIN 4 to 8 digits' } });
+      const rec = await store.getPins(draftId);
+      if (PIN_ROLES.some((k) => k !== target && rec[k] && verifyPin(pin, rec[k]))) return reply(409, { error: { code: 'PIN_IN_USE', message: 'Another role already uses that PIN' } });
+      await store.putPins(draftId, { [target]: hashPin(pin) });
+      await store.revokeSessions(draftId, target, target === 'commissioner' ? hashToken(bearer(headers)) : undefined);
+      return reply(200, { ok: true });
     }
     return reply(405, { error: { code: 'METHOD_NOT_ALLOWED', message: 'Not allowed' } });
   }
