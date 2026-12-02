@@ -306,6 +306,45 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 .coin.go { animation:cflip var(--dur, 2.6s) cubic-bezier(.25,.6,.3,1) forwards; }
 @keyframes cflip { 0% { transform:translateY(0) rotateX(0deg) scale(1); } 45% { transform:translateY(-26cqh) rotateX(calc(var(--turns) * 170deg)) scale(1.5); } 100% { transform:translateY(0) rotateX(calc(var(--turns) * 360deg + var(--end))) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .lb-bg, .lb-rays.on, .cap-beams.on, .lob-t.go, .coin.go { animation:none !important; } }
+
+/* ================= ROSTER REVEAL, CLOSING, COUNTDOWN ================= */
+.cl-wash { position:absolute; inset:0; opacity:0; background:radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--tc) 46%, transparent), transparent 72%); transition:opacity .25s; }
+.cl-wash.on { opacity:1; }
+.rs-head { position:absolute; top:4.5cqh; left:0; right:0; text-align:center; font-family:var(--display); font-weight:900; font-size:5.4cqw; text-transform:uppercase; line-height:1; letter-spacing:.03em; }
+.rs-head.set { color:var(--gold); animation:setIn .55s cubic-bezier(.2,1.6,.4,1) both; } @keyframes setIn { from { transform:scale(2); opacity:0; filter:blur(10px); } }
+.rs-col { position:absolute; top:17cqh; width:39.5cqw; } .rs-col.l { left:4.5cqw; } .rs-col.r { right:4.5cqw; }
+.rs-t { font-family:var(--display); font-weight:900; font-size:3.2cqw; text-transform:uppercase; line-height:1; border-bottom:2px solid currentColor; padding-bottom:.7cqh; margin-bottom:1.1cqh; }
+.rs-rows { display:grid; gap:.65cqh; }
+.rr { display:flex; align-items:center; gap:1cqw; height:6cqh; padding:0 1cqw; border:1px dashed rgba(255,255,255,.16); border-radius:.5cqw; opacity:.45; overflow:hidden; }
+.rr.in { opacity:1; border:1px solid var(--tcc); background:linear-gradient(90deg, color-mix(in srgb, var(--tcc) 30%, transparent), color-mix(in srgb, var(--tcc) 6%, transparent)); animation:rrIn .55s cubic-bezier(.2,1.2,.3,1); }
+.rr.cap.in { background:linear-gradient(90deg, color-mix(in srgb, var(--tcc) 46%, transparent), color-mix(in srgb, var(--tcc) 10%, transparent)); }
+@keyframes rrIn { from { transform:translateX(var(--dx, -5cqw)); opacity:0; filter:brightness(2.6); } }
+.rs-col.r .rr { --dx:5cqw; }
+.rr-n { flex:none; width:8.6cqw; font-family:var(--mono); font-size:1cqw; letter-spacing:.06em; color:rgba(255,255,255,.4); white-space:nowrap; } .rr.in .rr-n { color:var(--tcc); }
+.rr-av { flex:none; width:4.2cqh; height:4.2cqh; border-radius:50%; overflow:hidden; display:grid; place-items:end center; background:radial-gradient(circle at 50% 30%, hsl(var(--h, 200) 45% 34%), hsl(var(--h, 200) 55% 14%)); opacity:0; }
+.rr.in .rr-av { opacity:1; } .rr-av svg { width:3.4cqh; margin-bottom:-.5cqh; }
+.rr-name { flex:1; min-width:0; font-family:var(--display); font-weight:800; font-size:2.1cqw; text-transform:uppercase; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rr-h { flex:none; font-family:var(--mono); font-size:1cqw; color:var(--muted); }
+.rs-vs { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); font-family:var(--display); font-weight:900; font-size:3.4cqw; color:rgba(255,255,255,.35); }
+#scMontage video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:none; background:#000; }
+.mt-box { position:absolute; inset:0; display:grid; place-content:center; text-align:center; overflow:hidden; }
+.mt { font-family:var(--display); font-weight:900; text-transform:uppercase; line-height:.86; animation:mtIn .38s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes mtIn { from { transform:scale(1.7); opacity:0; filter:blur(10px); } }
+.mt.big { font-size:15cqw; } .mt.course { font-size:11.5cqw; color:var(--tc); text-shadow:0 0 5cqw color-mix(in srgb, var(--tc) 60%, transparent); } .mt.team { font-size:17cqw; color:var(--tc); text-shadow:0 0 6cqw color-mix(in srgb, var(--tc) 60%, transparent); } .mt.gold { color:var(--gold); }
+.mt-sub { font-family:var(--mono); font-size:1.8cqw; letter-spacing:.3em; color:var(--muted); margin-top:2cqh; text-transform:uppercase; }
+.mt-av { width:44cqh; height:44cqh; border-radius:50%; margin:0 auto 2.4cqh; overflow:hidden; display:grid; place-items:end center; border:.5cqw solid var(--tc); background:radial-gradient(circle at 50% 30%, hsl(var(--h, 200) 45% 34%), hsl(var(--h, 200) 55% 14%)); } .mt-av svg { width:36cqh; margin-bottom:-6cqh; }
+.cd-eye { position:absolute; left:0; right:0; top:9cqh; text-align:center; font-family:var(--mono); font-size:1.7cqw; letter-spacing:.26em; text-transform:uppercase; color:var(--muted); }
+.cd-h { position:absolute; left:0; right:0; top:15cqh; margin:0; text-align:center; font-family:var(--display); font-weight:900; font-size:10cqw; line-height:.9; text-transform:uppercase; }
+.cd-h b { color:var(--blue); } .cd-h i { font-style:normal; color:var(--green); } .cd-h em { font-style:normal; font-size:.5em; opacity:.8; padding:0 1cqw; }
+.cd-tiles { position:absolute; left:11cqw; right:11cqw; top:40cqh; display:grid; grid-template-columns:repeat(4, 1fr); gap:1.6cqw; }
+.cd-t { background:rgba(255,255,255,.05); border:1px solid var(--rule); border-top:.5cqh solid var(--chalk); padding:1.6cqh 1.4cqw 1.2cqh; border-radius:.4cqw; text-align:left; }
+.cd-t.last { border-top-color:var(--flag); } .cd-t.last b { color:var(--flag); }
+.cd-t b { display:block; font-family:var(--display); font-weight:800; font-size:12.5cqw; line-height:.95; font-variant-numeric:tabular-nums; }
+.cd-t b.tk2 { animation:cdtk .35s ease; } @keyframes cdtk { from { transform:translateY(-10%); opacity:.4; } }
+.cd-t small { font-family:var(--mono); font-size:1.3cqw; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+.cd-foot { position:absolute; left:0; right:0; bottom:7cqh; text-align:center; font-family:var(--mono); font-size:1.5cqw; letter-spacing:.2em; text-transform:uppercase; color:var(--chalk); }
+.cd-flag { position:absolute; right:4cqw; bottom:4cqh; height:22cqh; opacity:.9; }
+@media (prefers-reduced-motion: reduce) { .rr.in, .cd-t b.tk2, .mt, .rs-head.set { animation:none !important; } }
 </style>
 </head>
 <body>
@@ -324,6 +363,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-t="lobby" aria-selected="true">Lobby &amp; intro</button>
       <button class="tab" role="tab" data-t="reveal" aria-selected="false">Draft room</button>
+      <button class="tab" role="tab" data-t="close" aria-selected="false">Roster &amp; closing</button>
       <button class="tab" role="tab" data-t="cards" aria-selected="false">Player cards</button>
       <button class="tab" role="tab" data-t="lab" aria-selected="false">Sound lab</button>
     </div>
@@ -462,9 +502,63 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     <button class="btn ghost sm" id="bPause" disabled>Pause</button>
     <button class="btn ghost sm" id="bUndo" disabled>Undo last pick</button>
     <label class="chk"><input type="checkbox" id="bAuto"> Auto-play</label>
+    <button class="btn ghost sm" id="bToRoster" type="button" disabled>Roster reveal &rarr;</button>
     <button class="btn ghost sm" id="bReset">Reset</button>
   </div>
   <p class="note" id="bHint" style="min-height:18px"></p>
+</section>
+
+<!-- ============== TAB: ROSTER REVEAL AND CLOSING ============== -->
+<section id="tab-close" hidden>
+  <h2>Roster reveal and closing</h2>
+  <p class="sub">After the 18th pick: both rosters revealed side by side, one player at a time, then the closing montage, then the live countdown to the trip that stays on screen for the rest of the call. Engine scenes: <code>rosters</code>, <code>closing</code>, <code>countdown</code>.</p>
+  <div class="rail" id="rail2"></div>
+
+  <div class="stagewrap">
+    <div class="stage lb" id="clStage" data-team="blue">
+      <div class="lbworld" id="clWorld">
+        <div class="lb-bg"></div><div class="lb-rays" id="clRays"></div><div class="cl-wash" id="clWash"></div>
+
+        <div class="sc" id="scRoster">
+          <div class="rs-head" id="rsHead">The teams</div>
+          <div class="rs-col l"><div class="rs-t" style="color:var(--blue)">Team Blue</div><div class="rs-rows" id="rsL"></div></div>
+          <div class="rs-col r"><div class="rs-t" style="color:var(--green)">Team Green</div><div class="rs-rows" id="rsR"></div></div>
+          <div class="rs-vs">VS</div>
+        </div>
+
+        <div class="sc" id="scMontage">
+          <video id="clVid" playsinline></video>
+          <div class="mt-box" id="mtBox"></div>
+        </div>
+
+        <div class="sc" id="scCount">
+          <div class="cd-eye">The draft is done &middot; see you on the first tee</div>
+          <h3 class="cd-h"><b>Blue</b> <em>vs</em> <i>Green</i></h3>
+          <div class="cd-tiles">
+            <div class="cd-t"><b id="cdD">000</b><small>Days</small></div><div class="cd-t"><b id="cdH">00</b><small>Hours</small></div><div class="cd-t"><b id="cdM">00</b><small>Min</small></div><div class="cd-t last"><b id="cdS">00</b><small>Sec</small></div>
+          </div>
+          <div class="cd-foot">First tee &middot; Talamore Golf Club &middot; Tue June 15, 8:00 AM &middot; Sandhills, NC</div>
+          <svg class="cd-flag" viewBox="0 0 40 90" aria-hidden="true"><path d="M8 4v82" stroke="#eaf4ec" stroke-width="3"/><path d="M8 4l28 11-28 11z" fill="#ff5b3a"/><ellipse cx="8" cy="86" rx="8" ry="3" fill="#061a14" stroke="#eaf4ec" stroke-width="1.5"/></svg>
+        </div>
+        <canvas class="fx" id="clFx"></canvas>
+      </div>
+      <div class="vig"></div><div class="flash" id="clFlash"></div>
+    </div>
+  </div>
+
+  <div class="ctl" style="margin-top:14px">
+    <button class="btn ghost sm" id="clBack" type="button">&#9664; Back</button>
+    <button class="btn" id="clNext" type="button">Next &#9654;</button>
+    <button class="btn" id="clShow" type="button">&#9654; Play roster reveal and closing</button>
+    <label>Show length<span class="seg" id="len3"><button aria-pressed="true" data-v="1">Full</button><button aria-pressed="false" data-v="0.62">Quick</button></span></label>
+  </div>
+  <div class="ctl" style="margin-top:0">
+    <label class="btn ghost sm filebtn">Load closing video<input type="file" accept="video/*" id="clVidFile" hidden></label>
+    <button class="btn ghost sm" id="clSound" type="button">Sound check</button>
+    <button class="btn ghost sm" id="clToDraft" type="button">&larr; Back to the draft room</button>
+  </div>
+  <p class="note" id="clHint" style="min-height:18px"></p>
+  <p class="phonenote">This is the Zoom broadcast screen scaled down.</p>
 </section>
 
 <!-- ============== TAB: CARDS ============== -->
@@ -837,7 +931,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   $('enter').addEventListener('click', () => { audio(); play('land'); $('gate').classList.add('out'); });
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === b));
-    ['lobby', 'reveal', 'cards', 'lab'].forEach((k) => { $('tab-' + k).hidden = b.dataset.t !== k; });
+    ['lobby', 'reveal', 'close', 'cards', 'lab'].forEach((k) => { $('tab-' + k).hidden = b.dataset.t !== k; });
   }));
   function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); }
 
@@ -957,6 +1051,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     const sel = $('bPlayer'); sel.innerHTML = '<option value="">Select a player</option>' + [...avail()].sort((a, b) => a.hcp - b.hcp).map((p) => `<option value="${p.id}">${esc(p.first + ' ' + p.last)} · HCP ${p.hcp.toFixed(1)}</option>`).join(''); sel.value = D.sel || '';
     sel.disabled = !canPick(); $('bConfirm').disabled = !(canPick() && D.sel);
     $('bStart').disabled = D.status !== 'ready'; $('bPause').disabled = !(D.status === 'live' || D.status === 'paused') || role === 'spec' || role === 'blue' || role === 'green'; $('bPause').textContent = D.status === 'paused' ? 'Resume' : 'Pause';
+    $('bToRoster').disabled = D.status !== 'complete';
     $('bUndo').disabled = !(D.picks.length && (D.status === 'live' || D.status === 'paused') && role === 'commish');
     let h = HINTS[role] || `You are the ${TEAMNAME[role]} captain.`;
     if (role === 'blue' || role === 'green') h += canPick() ? ' It is your pick: tap a player in the pool, then Confirm.' : (live ? ` Not your turn: ${TEAMNAME[sl.team]} is on the clock.` : '');
@@ -1224,6 +1319,134 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   $('firstMode').addEventListener('change', () => { lb.firstTeam = null; });
   window.__lb = { goScene, lb, get team() { return lb.firstTeam; } };
   goScene(0);
+
+  /* ---------- ROSTER REVEAL, CLOSING MONTAGE, COUNTDOWN ---------- */
+  const clStage = $('clStage'), clWorld = $('clWorld'), CFX = makeFx(clStage, clWorld, $('clFx'), $('clFlash'));
+  const cl = { timers: [], intT: null, showT: null, show: false, idx: 0, videoUrl: '', res: null };
+  const CSCN = [['roster', 'Roster reveal'], ['montage', 'Closing montage'], ['count', 'Countdown']];
+  const CDUR = { roster: 19500, montage: 16500 };
+  const pad = (n, w) => String(n).padStart(w, '0');
+  const FIRST_TEE = new Date('2027-06-15T08:00:00-04:00');
+  const COURSES = ['Talamore', 'Mid South', 'Mid Pines', 'Pine Needles', 'Tobacco Road', 'Southern Pines', 'Tot Hill Farm'];
+  const cat = (ms, fn) => cl.timers.push(setTimeout(fn, ms * SCALE));
+  seg('len3', (v) => { SCALE = +v; document.querySelectorAll('#len button, #len2 button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
+  $('rail2').innerHTML = CSCN.map((x, i) => `<button type="button" data-i="${i}">${x[1]}</button>`).join('');
+
+  function getRosters() {
+    const done = D && D.status === 'complete';
+    let picks;
+    if (done) picks = D.picks;
+    else { const o = makeOrder('blue'), best = [...PLAYERS].sort((a, b) => a.hcp - b.hcp); picks = o.map((slot, i) => ({ overall: slot.overall, team: slot.team, id: best[i].id })); }
+    picks = [...picks].sort((a, b) => a.overall - b.overall);
+    const r = { blue: [{ p: CAPTS.blue, tag: 'CAPT' }], green: [{ p: CAPTS.green, tag: 'CAPT' }] };
+    const seq = [];
+    picks.forEach((pk) => { r[pk.team].push({ p: byId[pk.id], tag: `#${pk.overall}${pk.overall === 18 ? ' · MR. I' : ''}` }); seq.push({ team: pk.team, i: r[pk.team].length - 1 }); });
+    return { r, seq, sample: !done };
+  }
+  const rrHTML = (tm, i) => `<div class="rr ${i === 0 ? 'cap' : ''}" data-team="${tm}" data-i="${i}" style="--tcc:var(--${tm})"><span class="rr-n"></span><span class="rr-av"></span><b class="rr-name">&nbsp;</b><small class="rr-h"></small></div>`;
+  function fillRow(tm, i) {
+    const el = (tm === 'blue' ? $('rsL') : $('rsR')).children[i], e = cl.res.r[tm][i], p = e.p;
+    el.querySelector('.rr-n').textContent = e.tag;
+    const av = el.querySelector('.rr-av'); av.style.setProperty('--h', p.hue); if (p.photo) { av.style.background = `url(${p.photo}) 50% 20%/cover`; av.innerHTML = ''; } else av.innerHTML = SIL;
+    el.querySelector('.rr-name').textContent = `${p.first} ${p.last}`; el.querySelector('.rr-h').textContent = p.hcp != null ? `HCP ${p.hcp.toFixed(1)}` : '';
+    el.classList.add('in');
+  }
+  function clClear() {
+    cl.timers.forEach(clearTimeout); cl.timers = []; clearInterval(cl.intT);
+    try { $('clVid').pause(); } catch (e) { /* no video */ }
+    document.querySelectorAll('#clWorld .sc').forEach((e) => e.classList.remove('on')); $('clRays').classList.remove('on'); $('clWash').classList.remove('on');
+  }
+  const CHINT = {
+    roster: 'Roster reveal: captains first, then every pick in draft order, one at a time. Engine scene: rosters.',
+    montage: 'Closing montage: a placeholder cut of the real course names and the players. Load a real video with the button to preview it. Engine scene: closing.',
+    count: 'Countdown: live to the first tee, Tue June 15 at 8:00 AM Eastern. Stays on screen for the rest of the call. Engine scene: countdown.',
+  };
+  function goClose(i) {
+    clClear(); cl.idx = i; const name = CSCN[i][0];
+    document.querySelectorAll('#rail2 button').forEach((b) => b.setAttribute('aria-current', b.dataset.i === String(i)));
+    $('clHint').textContent = CHINT[name];
+    ({ roster: sceneRoster, montage: sceneMontage, count: sceneCount })[name]();
+  }
+
+  function sceneRoster() {
+    clStage.dataset.team = 'blue'; $('scRoster').classList.add('on');
+    const R = getRosters(); cl.res = R;
+    $('clHint').textContent = CHINT.roster + (R.sample ? ' Showing a sample draft: finish one in the Draft room (Auto-play) to see your own result here.' : ' Using the draft you just ran.');
+    $('rsL').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => rrHTML('blue', i)).join(''); $('rsR').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => rrHTML('green', i)).join('');
+    $('rsHead').className = 'rs-head'; $('rsHead').textContent = 'The teams';
+    cat(300, () => { play('riser'); });
+    cat(2000, () => { fillRow('blue', 0); play('hit1'); CFX.ring('20%', '30%'); });
+    cat(2500, () => { fillRow('green', 0); play('hit1'); CFX.ring('80%', '30%'); CFX.shake(.6); });
+    R.seq.forEach((st, k) => {
+      cat(3600 + k * 650, () => {
+        clStage.dataset.team = st.team; fillRow(st.team, st.i);
+        if (k === R.seq.length - 1) { play('hit2'); CFX.shake(1); } else play('land');
+        if (k % 2 === 1) play('whoosh');
+        CFX.burst(st.team === 'blue' ? .24 : .76, .22 + (st.i * .068), [CFX.tc(), '#fff'], 8, .4);
+      });
+    });
+    cat(3600 + R.seq.length * 650 + 700, () => {
+      const h = $('rsHead'); h.textContent = 'The teams are set'; h.classList.add('set'); $('clRays').classList.add('on'); CFX.flash();
+      play('hit2'); play('stab'); play('club'); play('crowd'); CFX.shake(1.4); CFX.burst(.28, .5, ['#4da3ff', '#fff'], 90, 1.2); CFX.burst(.72, .5, ['#5eea8a', '#fff'], 90, 1.2);
+    });
+  }
+
+  function sceneMontage() {
+    $('scMontage').classList.add('on'); const v = $('clVid'), box = $('mtBox');
+    if (cl.videoUrl) {
+      box.style.display = 'none'; v.style.display = 'block'; v.volume = +$('vol').value / 100; v.currentTime = 0; v.play().catch(() => {}); v.onended = () => { if (cl.show) nextClose(); }; return;
+    }
+    v.style.display = 'none'; box.style.display = 'grid'; box.innerHTML = '';
+    const cut = (html, team, snd) => { clStage.dataset.team = team; box.innerHTML = html; $('clWash').classList.add('on'); if (snd) play(snd); };
+    const T = (cls, txt, sub) => `<div class="mt ${cls}">${txt}${sub ? `<div class="mt-sub">${sub}</div>` : ''}</div>`;
+    cat(300, () => play('riser'));
+    cat(1500, () => cut(T('big', 'Four days', 'June 15 to 18'), 'blue', 'hit1'));
+    cat(2600, () => cut(T('big', 'Seven rounds', 'Sandhills, North Carolina'), 'green', 'hit1'));
+    COURSES.forEach((c, i) => cat(3900 + i * 480, () => cut(T('course', c), i % 2 ? 'green' : 'blue', 'whoosh')));
+    const pool = [...PLAYERS].sort(() => Math.random() - .5).slice(0, 6);
+    pool.forEach((p, i) => cat(7500 + i * 480, () => {
+      const av = p.photo ? `<div class="mt-av" style="background:url(${p.photo}) 50% 20%/cover"></div>` : `<div class="mt-av" style="--h:${p.hue}">${SIL}</div>`;
+      cut(`<div class="mt">${av}<div class="mt big" style="font-size:7cqw">${esc(p.first)} ${esc(p.last)}</div></div>`, i % 2 ? 'green' : 'blue', 'hit1');
+    }));
+    cat(10700, () => cut(T('team', 'Team Blue'), 'blue', 'hit2'));
+    cat(11700, () => { box.innerHTML = T('big', 'vs'); play('hit1'); });
+    cat(12400, () => cut(T('team', 'Team Green'), 'green', 'hit2'));
+    cat(13700, () => { CFX.flash(); cut(T('big gold', 'One cup', 'Bragging rights are permanent'), 'blue', 'stab'); play('crowd'); CFX.shake(1.4); CFX.burst(.5, .5, ['#f4c95d', '#fff', '#4da3ff', '#5eea8a'], 140, 1.3); });
+    cat(15600, () => { box.innerHTML = ''; $('clWash').classList.remove('on'); });
+  }
+  $('clVidFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; if (cl.videoUrl) URL.revokeObjectURL(cl.videoUrl); cl.videoUrl = URL.createObjectURL(f); $('clVid').src = cl.videoUrl; $('clHint').textContent = `Loaded ${f.name}. Open the Closing montage scene to play it.`; e.target.value = ''; });
+
+  function sceneCount() {
+    clStage.dataset.team = 'blue'; $('scCount').classList.add('on'); $('clRays').classList.add('on');
+    let last = {};
+    const set = (id, v) => { if (last[id] === v) return; last[id] = v; const el = $(id); el.textContent = v; if (!reduce) { el.classList.remove('tk2'); void el.offsetWidth; el.classList.add('tk2'); } };
+    const tick2 = () => {
+      const ms = FIRST_TEE - new Date();
+      if (ms <= 0) { set('cdD', '000'); set('cdH', '00'); set('cdM', '00'); set('cdS', '00'); return; }
+      let sec = Math.floor(ms / 1000); const d = Math.floor(sec / 86400); sec -= d * 86400; const h = Math.floor(sec / 3600); sec -= h * 3600; const m = Math.floor(sec / 60); sec -= m * 60;
+      set('cdD', pad(d, 3)); set('cdH', pad(h, 2)); set('cdM', pad(m, 2)); set('cdS', pad(sec, 2));
+    };
+    tick2(); cl.intT = setInterval(tick2, 1000);
+    cat(200, () => { play('hit2'); CFX.flash(); CFX.burst(.5, .5, ['#4da3ff', '#5eea8a', '#fff'], 60, .9); });
+  }
+
+  function nextClose() { if (cl.idx < CSCN.length - 1) goClose(cl.idx + 1); }
+  function closeStep(i) {
+    if (!cl.show) return; goClose(i);
+    if (CSCN[i][0] === 'count') { cl.show = false; return; }
+    if (CSCN[i][0] === 'montage' && cl.videoUrl) return;
+    cl.showT = setTimeout(() => { if (cl.show) closeStep(i + 1); }, CDUR[CSCN[i][0]] * SCALE);
+  }
+  const cmanual = () => { cl.show = false; clearTimeout(cl.showT); };
+  $('rail2').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; audio(); cmanual(); goClose(+b.dataset.i); });
+  $('clNext').addEventListener('click', () => { audio(); cmanual(); nextClose(); });
+  $('clBack').addEventListener('click', () => { audio(); cmanual(); goClose(Math.max(0, cl.idx - 1)); });
+  $('clShow').addEventListener('click', () => { audio(); cl.show = true; closeStep(0); });
+  $('clSound').addEventListener('click', () => { audio(); play('hit2'); setTimeout(() => play('stab'), 500); });
+  $('clToDraft').addEventListener('click', () => { cmanual(); clClear(); document.querySelector('.tab[data-t="reveal"]').click(); });
+  $('bToRoster').addEventListener('click', () => { audio(); cmanual(); document.querySelector('.tab[data-t="close"]').click(); goClose(0); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { if (t.dataset.t === 'close' && !$('scRoster').classList.contains('on') && !$('scMontage').classList.contains('on') && !$('scCount').classList.contains('on')) goClose(0); }));
+  window.__cl = { goClose, cl };
 
 })();
 </script>

@@ -35,6 +35,8 @@ A live sports-style draft, run on Zoom with Desi sharing his screen, that makes 
 
 Mockup status: lobby, intro video slot, both captain entrances, the face-off, and the who-picks-first scene (champion announcement or coin flip) are mocked in `draft/mock/cards.html` (tab "Lobby & intro"). Engine scenes for the intro stage: `video`, `blue-captain`, `green-captain`, `faceoff`. The coin flip stays built in as an alternative. Player photos can be loaded into the mock to see the cards with real faces.
 
+Mockup status, continued: the roster reveal (captains first, then every pick in draft order, driven by the draft just run), the closing montage (placeholder cut of course names and players, or a loaded video) and the live countdown to the first tee are mocked in the "Roster & closing" tab. Engine scenes: `rosters`, `closing`, `countdown`. No draft grades, by decision.
+
 Every scene is controlled by the commissioner and synced from the server, so Zoom and phones play the same moment together.
 
 ## 4. Who picks first, and the coin flip
