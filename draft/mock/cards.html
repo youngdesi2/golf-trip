@@ -426,6 +426,15 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 .pn-keys button:active { transform:scale(.93); background:color-mix(in srgb, var(--tc) 30%, transparent); } .pn-keys button:disabled { opacity:.3; cursor:default; }
 .pn-ph { margin-top:auto; font-family:var(--mono); font-size:2.6cqw; color:var(--muted); letter-spacing:.06em; }
 @media (prefers-reduced-motion: reduce) { .pn-dots.shake { animation:none; } }
+
+.cond { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding-block:8px 10px; border-top:1px solid var(--rule); }
+.co-rail { display:flex; gap:3px; flex:1 1 220px; min-width:180px; }
+.co-rail i { flex:1; height:8px; border-radius:2px; background:rgba(255,255,255,.1); position:relative; overflow:hidden; } .co-rail i.done { background:var(--muted); } .co-rail i.on { background:var(--flag); } .co-rail i.sleep { background:linear-gradient(90deg, var(--muted) 50%, rgba(255,255,255,.1) 50%); } .co-rail i.held { background:#ffcb3d; animation:hot .8s infinite; }
+.co-now { font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--muted); flex:1 1 200px; }
+.co-bots { font-family:var(--mono); font-size:11px; color:var(--muted); }
+.pz-t { position:absolute; left:0; right:0; top:38cqh; text-align:center; font-family:var(--display); font-weight:900; font-size:8.5cqw; text-transform:uppercase; line-height:1; opacity:0; }
+.pz-t.on { animation:pzIn 1.6s ease-out forwards; } @keyframes pzIn { from { opacity:0; letter-spacing:.3em; filter:blur(8px); } to { opacity:1; letter-spacing:.02em; filter:none; } }
+.pz-s { position:absolute; left:0; right:0; top:56cqh; text-align:center; font-family:var(--mono); font-size:2cqw; letter-spacing:.34em; text-transform:uppercase; color:var(--muted); opacity:0; transition:opacity 1.2s; } .pz-s.on { opacity:1; }
 </style>
 </head>
 <body>
@@ -450,6 +459,16 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
       <button class="tab" role="tab" data-t="lab" aria-selected="false">Sound lab</button>
     </div>
     <div class="vol"><span>VOL</span><input id="vol" type="range" min="0" max="100" value="70" aria-label="Volume"></div>
+  </div>
+  <div class="wrap cond" id="cond">
+    <button class="btn sm" id="coRun" type="button">&#9654; Run the whole show</button>
+    <div class="co-rail" id="coRail" aria-label="Show progress"></div>
+    <span class="co-now" id="coNow">Hands-off: every part runs itself, one after the other.</span>
+    <button class="btn ghost sm" id="coPause" type="button" disabled>Hold</button>
+    <button class="btn ghost sm" id="coSkip" type="button" disabled>Skip &#9654;&#9654;</button>
+    <span class="seg" id="coSpeed" title="Speed"><button data-v="0.5" aria-pressed="false">0.5&times;</button><button data-v="1" aria-pressed="true">1&times;</button><button data-v="2" aria-pressed="false">2&times;</button><button data-v="4" aria-pressed="false">4&times;</button></span>
+    <label class="chk co-bots"><input type="checkbox" id="coBots" checked> Bots pick for the captains</label>
+    <button class="btn ghost sm" id="coStop" type="button" disabled>Stop</button>
   </div>
 </header>
 
@@ -601,6 +620,11 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     <div class="stage lb" id="clStage" data-team="blue">
       <div class="lbworld" id="clWorld">
         <div class="lb-bg"></div><div class="lb-rays" id="clRays"></div><div class="cl-wash" id="clWash"></div>
+
+        <div class="sc" id="scPause">
+          <div class="pz-t" id="pzT">The draft is complete</div>
+          <div class="pz-s" id="pzS">Here are your teams.</div>
+        </div>
 
         <div class="sc" id="scRoster">
           <div class="rs-head" id="rsHead">The teams</div>
@@ -1069,7 +1093,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   const stage = $('stage'), world = $('world');
   const CAPT = { blue: 'Captain: Jeff “G” Giovannone', green: 'Captain: Justin Palermo' };
   const other = (t) => (t === 'blue' ? 'green' : 'blue');
-  const PHK = { draw() {}, paint() {}, lock() {}, card() {}, commit() {}, reset() {} };   // phones plug in here
+  const PHK = { draw() {}, paint() {}, lock() {}, card() {}, commit() {}, reset() {}, done() {} };   // phones and the conductor plug in here
   let ORD = [], D = null, role = 'commish', timers = [], SCALE = 1, clockTimer = null, autoOn = false, autoT = null;
   seg('len', (v) => { SCALE = +v; });
   seg('role', (v) => { role = v; drawAll(); });
@@ -1187,7 +1211,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     if (D.status !== 'live') return;
     const bot = (typeof PH !== 'undefined' && PH.bot) || '';
     if (!(autoOn || bot === slotOf(D.cur).team)) return;
-    autoT = setTimeout(() => { if (D.status !== 'live') return; const a = avail(); D.sel = a[Math.floor(Math.random() * a.length)].id; drawAll(); autoT = setTimeout(() => { if (D.status === 'live' && D.sel) doPick(D.sel, false); }, 1100); }, 2000);
+    autoT = setTimeout(() => { if (D.status !== 'live') return; const a = avail(); D.sel = a[Math.floor(Math.random() * a.length)].id; drawAll(); autoT = setTimeout(() => { if (D.status === 'live' && D.sel) doPick(D.sel, false); }, 1100 * SCALE); }, 2000 * SCALE);
   }
   const queuePick = (team) => (D.queues[team] || []).find((id) => avail().some((p) => p.id === id));
   function doPick(id, expired, byRole) {
@@ -1239,7 +1263,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     });
     at(11800 + T, () => {
       resetReveal(); stage.classList.remove('takeover');
-      if (D.cur > 18) { D.status = 'complete'; drawAll(); burst(.5, .5, ['#f4c95d', '#fff', 'var(--x)'].map((c) => c.startsWith('var') ? tc() : c), 160, 1.5); play('crowd'); }
+      if (D.cur > 18) { D.status = 'complete'; drawAll(); PHK.done(); burst(.5, .5, ['#f4c95d', '#fff', 'var(--x)'].map((c) => c.startsWith('var') ? tc() : c), 160, 1.5); play('crowd'); }
       else startClock();
     });
   }
@@ -1285,6 +1309,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     return { shake: shk, flash: fl, ring: rg, burst: bst, tc: col };
   }
   const lbStage = $('lbStage'), lbWorld = $('lbWorld'), LFX = makeFx(lbStage, lbWorld, $('lbFx'), $('lbFlash'));
+  let LOBBY_SECS = 45;
   const lb = { timers: [], lobbyT: null, joinT: null, showT: null, show: false, idx: 0, videoUrl: '', firstTeam: null };
   const SCN = [['lobby', 'Lobby'], ['video', 'Intro video'], ['blue', 'Blue captain'], ['green', 'Green captain'], ['faceoff', 'Face-off'], ['order', 'Who picks first']];
   const DUR = { lobby: 9000, video: 6500, blue: 11500, green: 11500, faceoff: 8000, order: 13500 };
@@ -1305,6 +1330,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     if (n > capSeen) play('whoosh'); capSeen = n;
     $('lobN').textContent = `${chips.filter((c) => c.classList.contains('in')).length} of 20`;
   }
+  const SD = { fn: () => {} };   // the conductor listens here: SD.fn(sceneKey) is called when a scene finishes by itself
   function lbClear() {
     lb.timers.forEach(clearTimeout); lb.timers = []; clearInterval(lb.lobbyT); clearInterval(lb.joinT);
     const v = $('lbVid'); try { v.pause(); } catch (e) { /* no video */ }
@@ -1328,7 +1354,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 
   function sceneLobby() {
     lbStage.dataset.team = 'blue'; $('scLobby').classList.add('on');
-    let left = 45, joined = 0, watch = 0; const chips = [...document.querySelectorAll('#scLobby .lc')];
+    let left = LOBBY_SECS, joined = 0, watch = 0; const chips = [...document.querySelectorAll('#scLobby .lc')];
     chips.forEach((c) => c.classList.remove('in')); $('lobN').textContent = '0 of 20'; capSeen = 0; $('lobW').textContent = ''; $('lobCl').textContent = 'Draft starts in'; $('lobT').className = 'lob-t'; $('lobT').textContent = fmtClock(left);
     const join = (el) => { el.classList.add('in'); joined++; $('lobN').textContent = `${chips.filter((c) => c.classList.contains('in')).length} of 20`; };
     syncLobbyCaptains();
@@ -1336,7 +1362,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     lb.lobbyT = setInterval(() => {
       left = Math.max(0, left - 1); $('lobT').textContent = fmtClock(left);
       if (left <= 10 && left > 0) { play('beat'); }
-      if (left === 0) { clearInterval(lb.lobbyT); $('lobCl').textContent = 'We are live'; $('lobT').textContent = 'GO'; $('lobT').classList.add('go'); play('hit2'); play('stab'); LFX.shake(1); LFX.flash(); }
+      if (left === 0) { clearInterval(lb.lobbyT); $('lobCl').textContent = 'We are live'; $('lobT').textContent = 'GO'; $('lobT').classList.add('go'); play('hit2'); play('stab'); LFX.shake(1); LFX.flash(); lat(1800, () => SD.fn('lobby')); }
     }, 1000 * SCALE);
   }
 
@@ -1344,10 +1370,10 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     $('scVideo').classList.add('on'); const v = $('lbVid');
     if (lb.videoUrl) {
       $('vidPh').style.display = 'none'; v.style.display = 'block'; v.volume = +$('vol').value / 100; v.currentTime = 0; v.play().catch(() => {});
-      v.onended = () => { if (lb.show) nextScene(); };
+      v.onended = () => { if (lb.show) nextScene(); SD.fn('video'); };
     } else {
       v.style.display = 'none'; $('vidPh').style.display = 'grid'; let n = 5; $('vidN').textContent = n;
-      lb.lobbyT = setInterval(() => { n--; if (n <= 0) { clearInterval(lb.lobbyT); $('vidN').innerHTML = '&#9654;'; return; } $('vidN').textContent = n; play('beat'); }, 900 * SCALE);
+      lb.lobbyT = setInterval(() => { n--; if (n <= 0) { clearInterval(lb.lobbyT); $('vidN').innerHTML = '&#9654;'; lat(900, () => SD.fn('video')); return; } $('vidN').textContent = n; play('beat'); }, 900 * SCALE);
     }
   }
   $('vidFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; if (lb.videoUrl) URL.revokeObjectURL(lb.videoUrl); lb.videoUrl = URL.createObjectURL(f); $('lbVid').src = lb.videoUrl; $('lbHint').textContent = `Loaded ${f.name}. Open the Intro video scene to play it.`; e.target.value = ''; });
@@ -1369,6 +1395,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
       play('stab'); play('club'); play('crowd'); LFX.shake(1.2); LFX.burst(.75, .5, [LFX.tc(), '#fff', '#f4c95d'], 110, 1.2);
     });
     lat(6700, () => $('cWalk').classList.add('go'));
+    lat(10200, () => SD.fn(tm === 'blue' ? 'blue-captain' : 'green-captain'));
   }
 
   function sceneFace() {
@@ -1380,6 +1407,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     lat(2700, () => { $('foCrack').classList.add('go'); LFX.flash(); play('hit2'); LFX.shake(1.6); });
     lat(3000, () => { $('foVs').classList.add('go'); play('stab'); play('club'); play('crowd'); LFX.burst(.5, .5, ['#4da3ff', '#5eea8a', '#fff'], 150, 1.4); });
     lat(4600, () => $('foFoot').classList.add('go'));
+    lat(7200, () => SD.fn('faceoff'));
   }
 
   function buildStrip(first) {
@@ -1396,6 +1424,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     const finish = (t0) => {
       lat(t0, () => { const sq = buildStrip(team); sq.forEach((q, i) => lat(i * 110, () => q.classList.add('in'))); play('whoosh'); });
       lat(t0 + 2600, () => { $('odNote').textContent = 'Snake draft: the order flips every round. Pick 18 is Mr. Irrelevant.'; $('odNote').classList.add('on'); });
+      lat(t0 + 5600, () => SD.fn('order'));
     };
     const slamTeam = (sub) => {
       lbStage.dataset.team = team; $('odFlood').classList.add('on'); $('odTeam').textContent = TEAMNAME[team]; $('odTeam').classList.add('go'); $('odSub').textContent = sub; $('odSub').classList.add('go');
@@ -1443,8 +1472,8 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   /* ---------- ROSTER REVEAL, CLOSING MONTAGE, COUNTDOWN ---------- */
   const clStage = $('clStage'), clWorld = $('clWorld'), CFX = makeFx(clStage, clWorld, $('clFx'), $('clFlash'));
   const cl = { timers: [], intT: null, showT: null, show: false, idx: 0, videoUrl: '', res: null };
-  const CSCN = [['roster', 'Roster reveal'], ['montage', 'Closing montage'], ['count', 'Countdown']];
-  const CDUR = { roster: 6500, montage: 16500 };
+  const CSCN = [['pause', 'The pause'], ['roster', 'Roster reveal'], ['montage', 'Closing montage'], ['count', 'Countdown']];
+  const CDUR = { pause: 6500, roster: 9500, montage: 16500 };
   const pad = (n, w) => String(n).padStart(w, '0');
   const FIRST_TEE = new Date('2027-06-15T08:00:00-04:00');
   const COURSES = ['Talamore', 'Mid South', 'Mid Pines', 'Pine Needles', 'Tobacco Road', 'Southern Pines', 'Tot Hill Farm'];
@@ -1485,9 +1514,17 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     clClear(); cl.idx = i; const name = CSCN[i][0];
     document.querySelectorAll('#rail2 button').forEach((b) => b.setAttribute('aria-current', b.dataset.i === String(i)));
     $('clHint').textContent = CHINT[name];
-    ({ roster: sceneRoster, montage: sceneMontage, count: sceneCount })[name]();
+    ({ pause: scenePause, roster: sceneRoster, montage: sceneMontage, count: sceneCount })[name]();
   }
 
+  function scenePause() {
+    clStage.dataset.team = 'blue'; $('scPause').classList.add('on'); $('pzT').classList.remove('on'); $('pzS').classList.remove('on');
+    cat(500, () => { $('pzT').classList.add('on'); play('hit2'); CFX.shake(.6); });
+    [1800, 3000, 4200].forEach((t) => cat(t, () => { play('beat'); $('vig') && 0; }));
+    cat(3200, () => $('pzS').classList.add('on'));
+    cat(4300, () => play('riser'));
+    cat(6200, () => SD.fn('pause'));
+  }
   function sceneRoster() {
     clStage.dataset.team = 'blue'; $('scRoster').classList.add('on');
     const R = getRosters(); cl.res = R;
@@ -1499,6 +1536,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     $('rsHead').className = 'rs-head'; $('rsHead').textContent = 'The teams are set';
     $('rsL').classList.remove('drop'); $('rsR').classList.remove('drop'); $('rsHead').style.opacity = 0;
     cat(300, () => { play('riser'); });
+    cat(10500, () => SD.fn('rosters'));
     cat(1800, () => {
       $('rsHead').style.opacity = ''; $('rsHead').classList.add('set');
       document.querySelectorAll('#scRoster .rr').forEach((r) => r.classList.add('in')); $('rsL').classList.add('drop'); $('rsR').classList.add('drop');
@@ -1510,7 +1548,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   function sceneMontage() {
     $('scMontage').classList.add('on'); const v = $('clVid'), box = $('mtBox');
     if (cl.videoUrl) {
-      box.style.display = 'none'; v.style.display = 'block'; v.volume = +$('vol').value / 100; v.currentTime = 0; v.play().catch(() => {}); v.onended = () => { if (cl.show) nextClose(); }; return;
+      box.style.display = 'none'; v.style.display = 'block'; v.volume = +$('vol').value / 100; v.currentTime = 0; v.play().catch(() => {}); v.onended = () => { if (cl.show) nextClose(); SD.fn('closing'); }; return;
     }
     v.style.display = 'none'; box.style.display = 'grid'; box.innerHTML = '';
     const cut = (html, team, snd) => { clStage.dataset.team = team; box.innerHTML = html; $('clWash').classList.add('on'); if (snd) play(snd); };
@@ -1529,6 +1567,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     cat(12400, () => cut(T('team', 'Team Green'), 'green', 'hit2'));
     cat(13700, () => { CFX.flash(); cut(T('big gold', 'One cup', 'Bragging rights are permanent'), 'blue', 'stab'); play('crowd'); CFX.shake(1.4); CFX.burst(.5, .5, ['#f4c95d', '#fff', '#4da3ff', '#5eea8a'], 140, 1.3); });
     cat(15600, () => { box.innerHTML = ''; $('clWash').classList.remove('on'); });
+    cat(16200, () => SD.fn('closing'));
   }
   $('clVidFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; if (cl.videoUrl) URL.revokeObjectURL(cl.videoUrl); cl.videoUrl = URL.createObjectURL(f); $('clVid').src = cl.videoUrl; $('clHint').textContent = `Loaded ${f.name}. Open the Closing montage scene to play it.`; e.target.value = ''; });
 
@@ -1560,9 +1599,84 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   $('clShow').addEventListener('click', () => { audio(); cl.show = true; closeStep(0); });
   $('clSound').addEventListener('click', () => { audio(); play('hit2'); setTimeout(() => play('stab'), 500); });
   $('clToDraft').addEventListener('click', () => { cmanual(); clClear(); document.querySelector('.tab[data-t="reveal"]').click(); });
-  $('bToRoster').addEventListener('click', () => { audio(); cmanual(); document.querySelector('.tab[data-t="close"]').click(); goClose(0); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('bToRoster').addEventListener('click', () => { audio(); cmanual(); document.querySelector('.tab[data-t="close"]').click(); cl.show = true; closeStep(0); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { if (t.dataset.t === 'close' && !$('scRoster').classList.contains('on') && !$('scMontage').classList.contains('on') && !$('scCount').classList.contains('on')) goClose(0); }));
   window.__cl = { goClose, cl };
+
+  /* ---------- THE CONDUCTOR: a chain of separate components, each one finishes, sleeps, hands over to the next ---------- */
+  const tabTo = (t) => document.querySelector(`.tab[data-t="${t}"]`).click();
+  const CSTEPS = [
+    { k: 'lobby', label: 'Lobby', gap: 1500, run: () => { tabTo('lobby'); LOBBY_SECS = 14; goScene(0); } },
+    { k: 'video', label: 'Intro', gap: 1200, run: () => { tabTo('lobby'); goScene(1); } },
+    { k: 'blue-captain', label: 'Blue captain', gap: 1500, run: () => { tabTo('lobby'); goScene(2); } },
+    { k: 'green-captain', label: 'Green captain', gap: 1500, run: () => { tabTo('lobby'); goScene(3); } },
+    { k: 'faceoff', label: 'Face-off', gap: 2000, run: () => { tabTo('lobby'); goScene(4); } },
+    { k: 'order', label: 'Who picks first', gap: 1500, run: () => { tabTo('lobby'); goScene(5); } },
+    { k: 'draft', label: 'The draft', gap: 0, run: () => {
+        tabTo('reveal'); lbClear(); const m = $('firstMode').value; $('firstPick').value = lb.firstTeam || (m === 'champ-green' ? 'green' : 'blue'); resetDraft();
+        autoOn = $('coBots').checked; $('bAuto').checked = autoOn; startClock(); } },
+    { k: 'pause', label: 'The pause', gap: 1000, run: () => { tabTo('close'); goClose(0); } },
+    { k: 'rosters', label: 'The teams', gap: 2000, run: () => { goClose(1); } },
+    { k: 'closing', label: 'Montage', gap: 1500, run: () => { goClose(2); } },
+    { k: 'countdown', label: 'Countdown', gap: 0, run: () => { goClose(3); } },
+  ];
+  const CO = { on: false, i: -1, phase: 'idle', held: false, doneWhileHeld: false, sleepT: null, remain: 0, sleepEnd: 0, log: [] };
+  const coRender = () => {
+    $('coRail').innerHTML = CSTEPS.map((x, i) => `<i class="${CO.on && i < CO.i ? 'done' : ''} ${CO.on && i === CO.i ? (CO.held ? 'held' : CO.phase === 'sleeping' ? 'sleep' : 'on') : ''}" title="${x.label}"></i>`).join('');
+    const st = CSTEPS[CO.i];
+    $('coNow').textContent = !CO.on ? 'Hands-off: every part runs itself, one after the other.' : CO.held ? `Held after ${st ? st.label : ''}. Press Hold again to continue.` : CO.phase === 'sleeping' ? `${st.label} finished. Next one in a moment.` : st && st.k === 'draft' ? 'The draft: the captains pick, and the show carries on by itself when it is done.' : `Now: ${st ? st.label : ''}`;
+    $('coPause').disabled = !CO.on; $('coSkip').disabled = !CO.on; $('coStop').disabled = !CO.on; $('coRun').disabled = CO.on;
+    $('coPause').textContent = CO.held ? 'Continue' : 'Hold';
+  };
+  function coEnter(i) {
+    clearTimeout(CO.sleepT); CO.i = i; CO.phase = 'running'; CO.doneWhileHeld = false; CO.log.push(CSTEPS[i].k); coRender();
+    CSTEPS[i].run(); coRender();
+  }
+  function coDone(key) {                               // a component reports it is finished (the interrupt)
+    if (!CO.on || CSTEPS[CO.i].k !== key || CO.phase !== 'running') return;
+    if (CO.held) { CO.doneWhileHeld = true; return; }
+    coSleep(CSTEPS[CO.i].gap * SCALE);
+  }
+  function coSleep(ms) {
+    if (CO.i >= CSTEPS.length - 1) { CO.phase = 'idle'; coRender(); return; }
+    CO.phase = 'sleeping'; CO.sleepEnd = performance.now() + ms; coRender();
+    CO.sleepT = setTimeout(() => { if (CO.on && !CO.held) coEnter(CO.i + 1); }, ms);
+  }
+  SD.fn = coDone; PHK.done = () => coDone('draft');
+  function coStart() {
+    audio(); CO.on = true; CO.held = false; CO.log = []; cmanual && 0; lb.show = false; clearTimeout(lb.showT); cl.show = false; clearTimeout(cl.showT);
+    lb.firstTeam = null; capSeen = 0; coEnter(0);
+  }
+  function coStop() { CO.on = false; clearTimeout(CO.sleepT); autoOn = false; $('bAuto').checked = false; clearTimeout(autoT); CO.phase = 'idle'; coRender(); }
+  function coHold() {
+    if (!CO.on) return; const st = CSTEPS[CO.i];
+    if (!CO.held) {
+      CO.held = true;
+      if (st.k === 'draft' && D.status === 'live') { D.remain = D.deadline - performance.now(); clearInterval(clockTimer); clearTimeout(autoT); D.status = 'paused'; drawAll(); }
+      if (CO.phase === 'sleeping') { CO.remain = Math.max(0, CO.sleepEnd - performance.now()); clearTimeout(CO.sleepT); }
+    } else {
+      CO.held = false;
+      if (st.k === 'draft' && D.status === 'paused') startClock(D.remain);
+      else if (CO.phase === 'sleeping') coSleep(CO.remain);
+      else if (CO.doneWhileHeld) { CO.doneWhileHeld = false; coSleep(st.gap * SCALE); }
+    }
+    coRender();
+  }
+  function coSkip() {
+    if (!CO.on) return; const st = CSTEPS[CO.i]; CO.held = false;
+    if (st.k === 'draft') { if (D.status === 'live') doPick(null, false); return; }        // the captains drive the draft: skip makes the pick for them
+    if (CO.i >= CSTEPS.length - 1) return;
+    lbClear(); clClear(); coEnter(CO.i + 1);
+  }
+  function coSpeed(x) {
+    const old = SCALE; SCALE = 1 / x; document.querySelectorAll('#len button, #len2 button, #len3 button, #len4 button').forEach((b) => b.setAttribute('aria-pressed', false));
+    document.querySelectorAll('#coSpeed button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === x));
+    if (CO.on && CO.phase === 'sleeping' && !CO.held) { const left = Math.max(0, CO.sleepEnd - performance.now()) * SCALE / old; clearTimeout(CO.sleepT); coSleep(left); }
+  }
+  $('coRun').addEventListener('click', coStart); $('coStop').addEventListener('click', coStop); $('coPause').addEventListener('click', coHold); $('coSkip').addEventListener('click', coSkip);
+  $('coSpeed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) coSpeed(+b.dataset.v); });
+  coRender();
+  window.__co = { CO, CSTEPS, setSpeed: coSpeed, start: coStart, hold: coHold, skip: coSkip };
 
   /* ---------- PHONES: one neutral sign-in; any phone becomes a captain by PIN ---------- */
   const DEMO_PINS = { blue: '7421', green: '30518', commissioner: '90817' };   // demo only, different lengths on purpose (4 to 8 digits allowed). Real PINs are set at setup, kept out of the repo and stored hashed.

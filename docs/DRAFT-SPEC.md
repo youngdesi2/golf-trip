@@ -125,3 +125,12 @@ WebSocket (**[next]**): client sends `subscribe` with its token; server pushes `
 - Collect player photos (rough ones are fine to start).
 - Confirm last year's winning captain picks first, and which captain that is.
 - Decide what goes on the captain entrance cards.
+
+
+## 13. Hands-off show (event-driven chain)
+
+The show runs itself. It is not a clock schedule: each component runs until it reports done, sleeps a short built-in gap, then the next one starts.
+
+Chain: lobby, intro video, blue captain, green captain, face-off, who picks first, **the draft** (ends when pick 18 lands, driven by the captains), dramatic pause, side-by-side rosters, closing montage, countdown to the trip.
+
+Commissioner controls are minimal: **Hold** (freezes between components, or pauses the pick clock during the draft), **Continue**, **Skip** (jump to the next component; during the draft it makes the pick for the captain), **Speed** (0.5x to 4x, scales the gaps and pacing), **Stop**. A watchdog (`maxMs`) moves the chain on if a screen never reports done. Engine: `SHOW_SEQ`, `autopilot`, `sceneDone`, `skipScene`, `gotoScene`, `speed`, `extendSleep`. Mock: the conductor bar in `draft/mock/cards.html`.
