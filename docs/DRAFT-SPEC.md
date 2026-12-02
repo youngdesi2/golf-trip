@@ -37,6 +37,8 @@ Mockup status: lobby, intro video slot, both captain entrances, the face-off, an
 
 Mockup status, continued: the roster reveal (captains first, then every pick in draft order, driven by the draft just run), the closing montage (placeholder cut of course names and players, or a loaded video) and the live countdown to the first tee are mocked in the "Roster & closing" tab. Engine scenes: `rosters`, `closing`, `countdown`. No draft grades, by decision.
 
+Phones (mocked in the "Phones" tab): the spectator phone has the clock, a live 18-pick board, Teams and Pool tabs and reaction buttons that float on the big screen too. A captain phone adds a searchable, sortable pool, a details card for the selected player, a big confirm button (tap a player, then confirm), a My team tab and an auto-pick queue the captain can rank. Only the captain on the clock can pick. A commissioner-set Zoom-lag delay holds back the "pick is in" and the card reveal on phones so nobody sees a pick before the big screen. The roster reveal now shows both finished teams at once, since everyone just watched the draft live.
+
 Every scene is controlled by the commissioner and synced from the server, so Zoom and phones play the same moment together.
 
 ## 4. Who picks first, and the coin flip
