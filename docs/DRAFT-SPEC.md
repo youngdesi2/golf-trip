@@ -112,3 +112,9 @@ WebSocket (**[next]**): client sends `subscribe` with its token; server pushes `
 3. Is a full reveal of about 12 seconds right for the early picks, with the shorter "quick" version for later rounds?
 4. Which photos can the guys supply, and what should the placeholder look like until then?
 5. Screens still to mock: lobby, captain entrances, coin flip / who-picks-first, draft board, roster reveal, closing and countdown.
+
+## 12. To do later
+- **Sound files (parked by Desi, pick up later).** Audition the Mixkit library in the Sound lab tab of the mockup, choose the winning file for each slot (name drops, big stab, crowd, build-up, club horn), and make those the defaults. Still missing: a real club / DJ "bew bew bew bew" airhorn recording (Mixkit has none; try Freesound with the CC0 filter or Pixabay, and check the license). Audio files stay out of the public repo (license), in private storage.
+- Collect player photos (rough ones are fine to start).
+- Confirm last year's winning captain picks first, and which captain that is.
+- Decide what goes on the captain entrance cards.
