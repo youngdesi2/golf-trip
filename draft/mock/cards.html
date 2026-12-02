@@ -413,6 +413,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 
 @media (max-width:900px) { header.top .wrap { gap:8px; } .tabs { order:3; flex:1 0 100%; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; } .tabs::-webkit-scrollbar { display:none; } .tab { flex:none; white-space:nowrap; } }
 
+.pn-signbtn { width:100%; margin-top:3cqw; padding:3cqw; border:0; border-radius:2.6cqw; background:var(--chalk); color:#04120d; font-family:var(--display); font-weight:900; font-size:5.2cqw; text-transform:uppercase; letter-spacing:.05em; cursor:pointer; } .pn-signbtn:active { transform:scale(.97); }
 .pn-top-r { display:flex; align-items:center; gap:2cqw; } .pn-so { background:none; border:0; color:var(--muted); font-family:var(--mono); font-size:2.4cqw; letter-spacing:.08em; text-decoration:underline; text-underline-offset:.8cqw; cursor:pointer; padding:0; }
 .pn-pinwrap { flex:1; display:flex; flex-direction:column; align-items:center; padding:5cqw 9cqw 6cqw; text-align:center; }
 .pn-pl { font-family:var(--mono); font-size:2.6cqw; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin-top:3cqw; }
@@ -646,7 +647,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 <!-- ============== TAB: PHONES ============== -->
 <section id="tab-phones" hidden>
   <h2>Captain and spectator phones</h2>
-  <p class="sub">Three identical phones on the same draft as the Draft room, exactly as everyone would get them from the one room link: they open as a spectator. A captain taps <b>Captain sign-in</b>, types their PIN on one plain keypad, and the phone becomes their team's board. Demo PINs: <b>Blue 7421</b>, <b>Green 30518</b>, <b>Commissioner 90817</b>. Press <b>Start draft</b>, sign two phones in as the captains, then pick when it is on the clock. Set <b>Bot captain</b> so one team plays itself.</p>
+  <p class="sub">Three identical phones on the same draft as the Draft room, exactly as everyone would get them from the one room link: they open as a spectator. A captain taps <b>Captain sign-in</b>, types their PIN on one plain keypad, and the phone becomes their team's board. Demo PINs: <b>Blue 7421</b>, <b>Green 30518</b>, <b>Commissioner 90817</b>. Captains can sign in at any time, <b>before the draft starts</b>, so sign two phones in first. Their names then light up in the lobby on the big screen. Then press <b>Start draft</b> and pick when it is on the clock. Set <b>Bot captain</b> so one team plays itself.</p>
   <div class="ctl">
     <button class="btn" id="pStart" type="button">&#9654; Start draft</button>
     <button class="btn ghost sm" id="pPause" type="button" disabled>Pause</button>
@@ -1293,8 +1294,17 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   seg('len2', (v) => { SCALE = +v; document.querySelectorAll('#len button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
   $('rail').innerHTML = SCN.map((x, i) => `<button type="button" data-i="${i}">${x[1]}</button>`).join('') + '<button type="button" data-i="draft">Draft room &rarr;</button>';
   const lc = (n, i) => `<div class="lc ${i === 0 ? 'cap blue' : i === 1 ? 'cap green' : ''}">${esc(n)}</div>`;
-  $('lobGrid').innerHTML = '<div class="lob-sub">Captains</div><div class="lob-capr">' + ROOM.slice(0, 2).map((n, i) => lc(n, i)).join('') + '</div><div class="lob-sub">Draft pool &middot; nobody is on a team yet</div><div class="lob-pool">' + ROOM.slice(2).map((n, i) => lc(n, i + 2)).join('') + '</div>';
+  $('lobGrid').innerHTML = '<div class="lob-sub" id="lobCapLbl">Captains &middot; 0 of 2 signed in</div><div class="lob-capr">' + ROOM.slice(0, 2).map((n, i) => lc(n, i)).join('') + '</div><div class="lob-sub">Draft pool &middot; nobody is on a team yet</div><div class="lob-pool">' + ROOM.slice(2).map((n, i) => lc(n, i + 2)).join('') + '</div>';
 
+  const CAPSTAT = { blue: false, green: false };   // set by the phones when a captain signs in
+  let capSeen = 0;
+  function syncLobbyCaptains() {
+    const chips = [...document.querySelectorAll('#scLobby .lc')]; if (chips.length < 2) return;
+    chips[0].classList.toggle('in', CAPSTAT.blue); chips[1].classList.toggle('in', CAPSTAT.green);
+    const n = (CAPSTAT.blue ? 1 : 0) + (CAPSTAT.green ? 1 : 0); $('lobCapLbl').innerHTML = `Captains &middot; ${n} of 2 signed in`;
+    if (n > capSeen) play('whoosh'); capSeen = n;
+    $('lobN').textContent = `${chips.filter((c) => c.classList.contains('in')).length} of 20`;
+  }
   function lbClear() {
     lb.timers.forEach(clearTimeout); lb.timers = []; clearInterval(lb.lobbyT); clearInterval(lb.joinT);
     const v = $('lbVid'); try { v.pause(); } catch (e) { /* no video */ }
@@ -1319,10 +1329,10 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   function sceneLobby() {
     lbStage.dataset.team = 'blue'; $('scLobby').classList.add('on');
     let left = 45, joined = 0, watch = 0; const chips = [...document.querySelectorAll('#scLobby .lc')];
-    chips.forEach((c) => c.classList.remove('in')); $('lobN').textContent = '0 of 20'; $('lobW').textContent = ''; $('lobCl').textContent = 'Draft starts in'; $('lobT').className = 'lob-t'; $('lobT').textContent = fmtClock(left);
-    const join = (el) => { el.classList.add('in'); joined++; $('lobN').textContent = `${joined} of 20`; if (joined === 20) play('whoosh'); };
-    lat(500, () => join(chips[0])); lat(1300, () => join(chips[1]));
-    lb.joinT = setInterval(() => { const off = chips.filter((c) => !c.classList.contains('in')); if (!off.length) { clearInterval(lb.joinT); return; } join(off[Math.floor(Math.random() * off.length)]); watch += Math.random() < .6 ? 1 : 0; $('lobW').textContent = `Plus ${watch} watching`; }, 650 * SCALE);
+    chips.forEach((c) => c.classList.remove('in')); $('lobN').textContent = '0 of 20'; capSeen = 0; $('lobW').textContent = ''; $('lobCl').textContent = 'Draft starts in'; $('lobT').className = 'lob-t'; $('lobT').textContent = fmtClock(left);
+    const join = (el) => { el.classList.add('in'); joined++; $('lobN').textContent = `${chips.filter((c) => c.classList.contains('in')).length} of 20`; };
+    syncLobbyCaptains();
+    lb.joinT = setInterval(() => { const off = chips.slice(2).filter((c) => !c.classList.contains('in')); if (!off.length) { clearInterval(lb.joinT); return; } join(off[Math.floor(Math.random() * off.length)]); watch += Math.random() < .6 ? 1 : 0; $('lobW').textContent = `Plus ${watch} watching`; }, 650 * SCALE);
     lb.lobbyT = setInterval(() => {
       left = Math.max(0, left - 1); $('lobT').textContent = fmtClock(left);
       if (left <= 10 && left > 0) { play('beat'); }
@@ -1619,7 +1629,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     let nextTxt = '';
     if (active) { if (role === 'spec') { const nx = D.cur < 18 ? slotOf(D.cur + 1) : null; nextTxt = nx ? `Next: ${TEAMNAME[nx.team]} (#${nx.overall})` : 'Last pick'; } else if (!mine) { const nxt = ORD.find((o) => o.overall >= D.cur && o.team === role); nextTxt = nxt ? (nxt.overall === D.cur + 1 ? 'You are up next' : `You pick in ${nxt.overall - D.cur} (#${nxt.overall})`) : 'Your picks are done'; } }
     let clock;
-    if (st === 'ready') clock = `<div class="pn-clock"><div class="l">The draft starts soon</div><div class="big">${role === 'spec' ? 'You are in' : 'Captain, you are in'}</div><div class="f">Waiting for the commissioner</div></div>`;
+    if (st === 'ready') clock = `<div class="pn-clock"><div class="l">The draft starts soon</div><div class="big">${role === 'spec' ? 'You are in' : 'Signed in and ready'}</div><div class="f">${role === 'spec' ? 'Waiting for the commissioner' : 'Scout the pool and set your queue while you wait'}</div>${role === 'spec' ? '<button class="pn-signbtn" data-pa="opensign">Captain? Sign in now</button>' : ''}</div>`;
     else if (st === 'complete') clock = `<div class="pn-clock"><div class="l">Draft complete</div><div class="big">Teams are set</div><div class="f">${role === 'spec' ? 'See the Teams tab' : 'See My team'}</div></div>`;
     else clock = `<div class="pn-clock ${mine ? 'mine' : ''}"><div class="l">${mine ? 'You are on the clock' : TEAMNAME[clockTeam] + ' is on the clock'}</div><div class="t"><div class="tm ${locked ? 'lock' : ''}" data-pclock>${locked ? 'Pick is in' : fmtClock(leftNow())}</div><div class="tn">#${sl.overall}</div></div><div class="pn-bar"><i data-pbar style="width:${Math.max(0, leftNow() / secs() * 100)}%"></i></div><div class="f">Round ${sl.round}${nextTxt ? ' · ' + nextTxt : ''}${sl.overall === 18 ? ' · Mr. Irrelevant' : ''}</div></div>`;
     const tabs = PTABS[role], tab = tabs.some((x) => x[0] === u.tab) ? u.tab : tabs[0][0];
@@ -1641,7 +1651,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   const clearOver = () => { PH.t.forEach(clearTimeout); PH.t = []; PIDS.forEach((i) => setOver(i, '')); };
   const lockHTML = (slot) => `<div class="ban">The pick is in</div><div class="sub2">${TEAMNAME[slot.team]} selects…</div>`;
   Object.assign(PHK, {
-    draw() { PIDS.forEach(drawPhone); const st = D.status; $('pStart').disabled = st !== 'ready'; $('pPause').disabled = !(st === 'live' || st === 'paused'); $('pPause').textContent = st === 'paused' ? 'Resume' : 'Pause'; $('pUndo').disabled = !(D.picks.length && (st === 'live' || st === 'paused')); },
+    draw() { PIDS.forEach(drawPhone); CAPSTAT.blue = PIDS.some((i) => PH.role[i] === 'blue'); CAPSTAT.green = PIDS.some((i) => PH.role[i] === 'green'); syncLobbyCaptains(); const st = D.status; $('pStart').disabled = st !== 'ready'; $('pPause').disabled = !(st === 'live' || st === 'paused'); $('pPause').textContent = st === 'paused' ? 'Resume' : 'Pause'; $('pUndo').disabled = !(D.picks.length && (st === 'live' || st === 'paused')); },
     paint(left) { document.querySelectorAll('[data-pclock]').forEach((e) => { if (D.status === 'live') { e.textContent = fmtClock(left); e.classList.toggle('hot', left <= 10 && left > 0); } }); document.querySelectorAll('[data-pbar]').forEach((e) => { e.style.width = Math.max(0, left / secs() * 100) + '%'; }); },
     lock(slot, byId, p) {
       clearOver();

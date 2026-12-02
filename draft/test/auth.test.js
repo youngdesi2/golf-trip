@@ -85,3 +85,15 @@ test('sessions expire after 12 hours', async () => {
   assert.equal((await r.get(r.tokens.spectator)).status, 200, 'the room link does not expire');
   assert.equal((await post(r, 'login', r.tokens.spectator, { pin: r.pins.blue }, 'late')).status, 200, 'a captain just signs in again');
 });
+
+test('captains can sign in, scout and set their auto-pick queue before the draft starts', async () => {
+  const r = await room();
+  assert.equal((await r.get(r.tokens.spectator)).body.draft.status, 'setup', 'nothing has started');
+  const blue = (await post(r, 'login', r.tokens.spectator, { pin: r.pins.blue }, 'early')).body.token;
+  assert.ok(blue, 'signing in does not wait for the draft');
+  assert.equal((await r.get(blue)).status, 200);
+  assert.equal((await r.get(blue, '/draft/main/players')).status, 200);
+  const queued = await r.as(blue)('/draft/main/commands', 'POST', { type: 'setQueue', playerIds: [r.ids[3], r.ids[1]] });
+  assert.equal(queued.status, 200, JSON.stringify(queued.body));
+  assert.equal(code(await r.as(blue)('/draft/main/commands', 'POST', { type: 'pick', playerId: r.ids[0], overall: 1 })), 'NOT_LIVE', 'but it cannot pick before the start');
+});
