@@ -254,6 +254,7 @@ const HANDLERS = {
    */
   pick(c) {
     const { s, cmd, role } = c;
+    if (['setup', 'lobby', 'intro', 'coinflip'].includes(s.status)) return fail('NOT_LIVE', 'The draft has not started');
     if (cmd.overall != null && cmd.overall !== s.currentOverall) {
       const done = effectivePicks(s).find((p) => p.overall === cmd.overall);
       const sameActor = isCommish(role) || (done && captainTeam(role) === done.team);
