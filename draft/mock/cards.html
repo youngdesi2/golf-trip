@@ -61,7 +61,7 @@ select { background:var(--turf2); border:1px solid var(--rule); border-radius:3p
 .card .face { position:absolute; inset:0; border-radius:inherit; overflow:hidden; background:linear-gradient(165deg,#12402f,#071a14 68%); border:.9cqw solid var(--tc); box-shadow:0 3cqw 7cqw rgba(0,0,0,.6), 0 0 0 .3cqw rgba(255,255,255,.1) inset; }
 .card .ph { position:absolute; left:0; right:0; top:0; height:52%; clip-path:polygon(0 0,100% 0,100% 85%,0 100%); background:radial-gradient(circle at 50% 30%, hsl(var(--h) 45% 32%), hsl(var(--h) 55% 12%) 80%); overflow:hidden; }
 .card .ph svg, .card .ph img { position:absolute; left:50%; bottom:-2%; width:62%; transform:translateX(-50%); }
-.card .ph img { object-fit:cover; height:100%; bottom:0; width:100%; }
+.card .ph img { object-fit:cover; object-position:50% 18%; height:100%; left:0; bottom:0; width:100%; transform:none; }
 .card .ph::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, transparent 45%, rgba(4,18,13,.85)); }
 .card .tb { position:absolute; top:3.4cqw; left:4cqw; right:4cqw; display:flex; justify-content:space-between; align-items:flex-start; z-index:3; }
 .card .chip { font-family:var(--mono); font-size:2.7cqw; letter-spacing:.14em; text-transform:uppercase; background:rgba(4,18,13,.72); border:1px solid var(--tc); color:var(--tc); padding:1.2cqw 2.4cqw; border-radius:1cqw; backdrop-filter:blur(4px); }
@@ -218,6 +218,91 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 .seg { flex-wrap:wrap; max-width:100%; }
 .phonenote { display:none; font-family:var(--mono); font-size:12px; color:var(--muted); margin:8px 0 0; }
 @media (max-width:700px) { .phonenote { display:block; } .seg button { padding:9px 10px; } .tab { padding:8px 10px; } }
+
+/* ================= LOBBY AND INTRO STAGE ================= */
+.rail { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px; }
+.rail button { background:none; border:1px solid var(--rule); border-radius:3px; padding:8px 12px; font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); cursor:pointer; }
+.rail button[aria-current="true"] { color:var(--chalk); border-color:var(--flag); background:rgba(255,91,58,.12); }
+.stage.lb { background:#02090a; }
+.lbworld { position:absolute; inset:0; overflow:hidden; }
+.lbworld.shake { animation:shake .42s cubic-bezier(.36,.07,.19,.97); }
+.lb-bg { position:absolute; inset:0; background:radial-gradient(ellipse at 10% 55%, rgba(77,163,255,.26), transparent 55%), radial-gradient(ellipse at 90% 45%, rgba(94,234,138,.24), transparent 55%), #02090a; background-size:140% 140%; animation:lbdrift 16s ease-in-out infinite alternate; }
+@keyframes lbdrift { from { background-position:0 0, 100% 0; } to { background-position:8% 6%, 92% 8%; } }
+.lb-rays { position:absolute; left:-50%; top:-100%; width:200%; height:300%; opacity:0; background:repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--tc) 34%, transparent) 0 6deg, transparent 6deg 18deg); -webkit-mask:radial-gradient(circle at 50% 50%, #000 4%, transparent 34%); mask:radial-gradient(circle at 50% 50%, #000 4%, transparent 34%); transition:opacity .8s; }
+.lb-rays.on { opacity:.65; animation:spin 26s linear infinite; }
+.sc { position:absolute; inset:0; opacity:0; visibility:hidden; transition:opacity .6s, visibility 0s .6s; }
+.sc.on { opacity:1; visibility:visible; transition:opacity .6s; }
+.lob-eye { font-family:var(--mono); font-size:1.45cqw; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+.lob-title { position:absolute; left:5cqw; top:13cqh; width:50cqw; }
+.lob-title h3 { margin:1.6cqh 0; font-family:var(--display); font-weight:900; font-size:8.8cqw; line-height:.86; text-transform:uppercase; }
+.lob-title h3 b { color:var(--blue); } .lob-title h3 i { font-style:normal; color:var(--green); } .lob-title h3 em { font-style:normal; font-size:.5em; opacity:.8; padding:0 .6cqw; }
+.lob-count { position:absolute; left:5cqw; bottom:13cqh; }
+.lob-t { font-family:var(--display); font-weight:900; font-size:15cqw; line-height:.9; font-variant-numeric:tabular-nums; }
+.lob-t.go { color:var(--flag); animation:hot .6s infinite; }
+.lob-room { position:absolute; right:4cqw; top:11cqh; width:40cqw; }
+.lob-rh { display:flex; justify-content:space-between; align-items:baseline; font-family:var(--mono); font-size:1.3cqw; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:1.2cqh; } .lob-rh b { color:var(--chalk); font-weight:500; font-size:1.6cqw; }
+.lob-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:.9cqh .7cqw; }
+.lc { padding:.8cqh 1cqw; border:1px dashed rgba(255,255,255,.18); border-radius:.4cqw; font-family:var(--mono); font-size:1.15cqw; letter-spacing:.04em; opacity:.32; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; transition:opacity .4s; }
+.lc.in { opacity:1; border-style:solid; border-color:var(--rule); background:rgba(255,255,255,.07); animation:lcIn .6s cubic-bezier(.3,1.5,.4,1); }
+.lc.cap.blue.in { border-color:var(--blue); color:var(--blue); } .lc.cap.green.in { border-color:var(--green); color:var(--green); }
+@keyframes lcIn { from { transform:scale(.7); background:rgba(255,255,255,.4); } }
+.lob-watch { margin-top:1.4cqh; font-family:var(--mono); font-size:1.15cqw; color:var(--muted); letter-spacing:.08em; }
+.lob-foot { position:absolute; left:0; right:0; bottom:0; height:6.5cqh; display:flex; align-items:center; gap:1cqw; padding:0 4cqw; background:rgba(0,0,0,.55); border-top:1px solid var(--rule); font-family:var(--mono); font-size:1.2cqw; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.lob-foot .live { width:1cqw; height:1cqw; border-radius:50%; background:#ff3b30; animation:livep 1.6s infinite; }
+#scVideo { background:#000; } #scVideo video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:none; background:#000; }
+.vid-ph { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:1.2cqh; font-family:var(--display); text-transform:uppercase; color:var(--muted); }
+.vid-ph b { font-size:5cqw; font-weight:900; } .vid-ph small { font-family:var(--mono); font-size:1.3cqw; letter-spacing:.14em; }
+.vid-n { font-weight:900; font-size:22cqw; line-height:.9; color:var(--chalk); border:.5cqw solid var(--rule); border-radius:50%; width:30cqw; height:30cqw; display:grid; place-items:center; margin:0 auto; box-shadow:0 0 6cqw rgba(255,255,255,.08) inset; }
+.cap-beams { position:absolute; inset:0; opacity:0; transition:opacity 1s; background:repeating-conic-gradient(from 195deg at 80% -8%, color-mix(in srgb, var(--tc) 46%, transparent) 0 5deg, transparent 5deg 13deg); -webkit-mask:linear-gradient(to bottom, #000, transparent 85%); mask:linear-gradient(to bottom, #000, transparent 85%); transform-origin:80% 0; }
+.cap-beams.on { opacity:.55; animation:sway 6s ease-in-out infinite alternate; } @keyframes sway { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+.cap-giant { position:absolute; left:-3cqw; top:14cqh; font-family:var(--display); font-weight:900; font-size:42cqw; line-height:.8; text-transform:uppercase; color:transparent; -webkit-text-stroke:.22cqw color-mix(in srgb, var(--tc) 50%, transparent); white-space:nowrap; opacity:0; transform:translateX(-14cqw); }
+.cap-giant.go { animation:giantIn 1.5s cubic-bezier(.2,.8,.2,1) forwards; } @keyframes giantIn { to { opacity:1; transform:none; } }
+.cap-lbl { position:absolute; left:5cqw; top:20cqh; z-index:4; font-family:var(--mono); font-size:1.7cqw; letter-spacing:.26em; text-transform:uppercase; color:var(--tc); opacity:0; transform:translateX(-3cqw); }
+.cap-lbl.go { animation:nickIn .7s cubic-bezier(.2,.9,.2,1) forwards; }
+#cName { top:27cqh; z-index:5; } #cNick { top:64cqh; z-index:5; }
+.cap-walk { position:absolute; left:5cqw; bottom:12cqh; z-index:5; font-family:var(--mono); font-size:1.4cqw; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); opacity:0; }
+.cap-walk.go { animation:cIn .8s forwards; }
+.cap-card { position:absolute; right:6cqw; top:12cqh; height:76cqh; aspect-ratio:5/7; z-index:5; opacity:0; transform:perspective(1400px) rotateY(75deg) translateX(34cqw); }
+.cap-card.go { animation:capIn 1.1s cubic-bezier(.2,.9,.25,1) forwards; } @keyframes capIn { to { opacity:1; transform:none; } }
+.cap-card .card { width:100%; }
+.fo-half { position:absolute; top:0; bottom:0; width:56%; }
+.fo-half.l { left:0; background:linear-gradient(105deg, color-mix(in srgb, var(--blue) 46%, #02090a), #02090a 92%); clip-path:polygon(0 0, 100% 0, 86% 100%, 0 100%); transform:translateX(-105%); }
+.fo-half.r { right:0; background:linear-gradient(255deg, color-mix(in srgb, var(--green) 44%, #02090a), #02090a 92%); clip-path:polygon(14% 0, 100% 0, 100% 100%, 0 100%); transform:translateX(105%); }
+.fo-half.go { animation:foIn .7s cubic-bezier(.2,.9,.2,1) forwards; } @keyframes foIn { to { transform:none; } }
+.fo-team { position:absolute; top:11cqh; font-family:var(--display); font-weight:900; font-size:7.4cqw; text-transform:uppercase; line-height:1; }
+.fo-cap { position:absolute; top:24cqh; font-family:var(--display); font-weight:800; font-size:2.6cqw; letter-spacing:.06em; text-transform:uppercase; opacity:.9; }
+.l .fo-team, .l .fo-cap { left:5cqw; } .r .fo-team, .r .fo-cap { right:5cqw; text-align:right; } .l .fo-team { color:var(--blue); } .r .fo-team { color:var(--green); }
+.fo-card { position:absolute; bottom:11cqh; height:52cqh; aspect-ratio:5/7; opacity:0; } .fo-card .card { width:100%; }
+.l .fo-card { right:15cqw; transform:translateX(-45cqw); } .r .fo-card { left:15cqw; transform:translateX(45cqw); }
+.fo-card.go { animation:foCard .9s cubic-bezier(.2,.9,.25,1) forwards; } @keyframes foCard { to { opacity:1; transform:none; } }
+.fo-crack { position:absolute; left:50%; top:-5%; bottom:-5%; width:.55cqw; margin-left:-.27cqw; background:#fff; box-shadow:0 0 3cqw 1cqw #fff; opacity:0; transform:scaleY(0); z-index:3; }
+.fo-crack.go { animation:crack .7s ease-out forwards; } @keyframes crack { 0% { opacity:1; transform:scaleY(0); } 30% { opacity:1; transform:scaleY(1); } 100% { opacity:0; transform:scaleY(1); } }
+.fo-vs { position:absolute; left:50%; top:50%; z-index:4; font-family:var(--display); font-weight:900; font-size:15cqw; color:#fff; text-shadow:0 0 5cqw rgba(255,255,255,.7); transform:translate(-50%, -50%) scale(3); opacity:0; }
+.fo-vs.go { animation:vsSlam .5s cubic-bezier(.2,1.6,.4,1) forwards; } @keyframes vsSlam { to { transform:translate(-50%, -50%) scale(1); opacity:1; } }
+.fo-foot { position:absolute; left:0; right:0; bottom:5cqh; text-align:center; z-index:4; font-family:var(--mono); font-size:1.6cqw; letter-spacing:.26em; text-transform:uppercase; color:var(--chalk); opacity:0; }
+.fo-foot.go { animation:cIn .8s forwards; }
+.od-flood { position:absolute; inset:0; opacity:0; background:radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--tc) 62%, transparent), transparent 64%); transition:opacity 1s; }
+.od-flood.on { opacity:1; }
+.od-lbl { position:absolute; left:0; right:0; top:10cqh; text-align:center; font-family:var(--mono); font-size:1.9cqw; letter-spacing:.3em; text-transform:uppercase; color:var(--muted); opacity:0; transition:opacity .6s; min-height:3cqh; }
+.od-lbl.on { opacity:1; }
+.od-trophy { position:absolute; left:50%; top:18.5cqh; width:8.5cqw; height:8.5cqw; margin-left:-4.25cqw; color:var(--gold); opacity:0; transform:scale(.3); }
+.od-trophy.go { animation:trophy .6s cubic-bezier(.2,1.6,.4,1) forwards; } @keyframes trophy { to { transform:none; opacity:1; } }
+.od-team { position:absolute; left:0; right:0; top:37cqh; text-align:center; font-family:var(--display); font-weight:900; font-size:17cqw; line-height:.86; text-transform:uppercase; color:var(--tc); opacity:0; transform:scale(2.6); filter:blur(14px); text-shadow:0 0 6cqw color-mix(in srgb, var(--tc) 60%, transparent); }
+.od-team.go { animation:slam .45s cubic-bezier(.2,1.6,.4,1) forwards; }
+.od-sub { position:absolute; left:0; right:0; top:68cqh; text-align:center; font-family:var(--display); font-weight:800; font-size:4.2cqw; letter-spacing:.14em; text-transform:uppercase; color:#fff; opacity:0; }
+.od-sub.go { animation:cIn .7s forwards; }
+.od-strip { position:absolute; left:6cqw; right:6cqw; bottom:13cqh; display:grid; grid-template-columns:repeat(18, 1fr); gap:.5cqw; }
+.od-sq { aspect-ratio:1; display:grid; place-items:center; border-radius:.4cqw; font-family:var(--mono); font-size:1.15cqw; color:#02090a; opacity:0; transform:scale(.3); transition:opacity .3s, transform .35s cubic-bezier(.3,1.6,.4,1); }
+.od-sq.blue { background:var(--blue); } .od-sq.green { background:var(--green); } .od-sq.in { opacity:1; transform:none; } .od-sq.irr { outline:.2cqw solid #b9b293; outline-offset:.2cqw; }
+.od-note { position:absolute; left:0; right:0; bottom:7cqh; text-align:center; font-family:var(--mono); font-size:1.3cqw; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); opacity:0; transition:opacity .8s; }
+.od-note.on { opacity:1; }
+.coin-w { position:absolute; left:50%; top:52%; width:0; height:0; perspective:90cqw; opacity:0; transition:opacity .5s; } .coin-w.on { opacity:1; }
+.coin { position:absolute; left:-9cqw; top:-9cqw; width:18cqw; height:18cqw; transform-style:preserve-3d; }
+.cf { position:absolute; inset:0; border-radius:50%; backface-visibility:hidden; display:grid; place-content:center; font-family:var(--display); font-weight:900; font-size:3.4cqw; letter-spacing:.1em; color:#fff; border:.8cqw solid rgba(255,255,255,.75); box-shadow:inset 0 0 3cqw rgba(0,0,0,.4), 0 0 4cqw rgba(255,255,255,.2); }
+.cf.h { background:radial-gradient(circle at 35% 30%, #7fc0ff, #1b5fb0); } .cf.t { background:radial-gradient(circle at 35% 30%, #8ff5b0, #1b8a45); transform:rotateX(180deg); }
+.coin.go { animation:cflip var(--dur, 2.6s) cubic-bezier(.25,.6,.3,1) forwards; }
+@keyframes cflip { 0% { transform:translateY(0) rotateX(0deg) scale(1); } 45% { transform:translateY(-26cqh) rotateX(calc(var(--turns) * 170deg)) scale(1.5); } 100% { transform:translateY(0) rotateX(calc(var(--turns) * 360deg + var(--end))) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .lb-bg, .lb-rays.on, .cap-beams.on, .lob-t.go, .coin.go { animation:none !important; } }
 </style>
 </head>
 <body>
@@ -234,7 +319,8 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   <div class="wrap">
     <div class="brand">Draft Night <small>MOCKUP</small></div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-t="reveal" aria-selected="true">Draft room</button>
+      <button class="tab" role="tab" data-t="lobby" aria-selected="true">Lobby &amp; intro</button>
+      <button class="tab" role="tab" data-t="reveal" aria-selected="false">Draft room</button>
       <button class="tab" role="tab" data-t="cards" aria-selected="false">Player cards</button>
       <button class="tab" role="tab" data-t="lab" aria-selected="false">Sound lab</button>
     </div>
@@ -244,8 +330,81 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 
 <main class="wrap">
 
+<!-- ============== TAB: LOBBY AND INTRO ============== -->
+<section id="tab-lobby">
+  <h2>Lobby and entrances</h2>
+  <p class="sub">The start of the show, in the order it plays: the waiting-room lobby, the intro video, each captain's entrance, the face-off, then who picks first. In the real room the commissioner triggers each scene and every screen follows. Press <b>Play the whole show</b>, or click a scene. The last step hands off to the Draft room.</p>
+  <div class="rail" id="rail"></div>
+
+  <div class="stagewrap">
+    <div class="stage lb" id="lbStage" data-team="blue">
+      <div class="lbworld" id="lbWorld">
+        <div class="lb-bg"></div><div class="lb-rays" id="lbRays"></div>
+
+        <div class="sc" id="scLobby">
+          <div class="lob-title"><div class="lob-eye">2027 Boys Trip &middot; June 15 to 18 &middot; Sandhills, NC</div><h3><b>Blue</b> <em>vs</em> <i>Green</i></h3><div class="lob-eye">The live draft</div></div>
+          <div class="lob-count"><div class="lob-eye" id="lobCl">Draft starts in</div><div class="lob-t" id="lobT">0:45</div></div>
+          <div class="lob-room"><div class="lob-rh"><span>In the room</span><b id="lobN">0 of 20</b></div><div class="lob-grid" id="lobGrid"></div><div class="lob-watch" id="lobW"></div></div>
+          <div class="lob-foot"><i class="live"></i> Live &middot; sound on &middot; Zoom: share sound</div>
+        </div>
+
+        <div class="sc" id="scVideo">
+          <video id="lbVid" playsinline></video>
+          <div class="vid-ph" id="vidPh"><div class="vid-n" id="vidN">5</div><b>Intro video</b><small>Your hype video plays here. Load a file below to preview it.</small></div>
+        </div>
+
+        <div class="sc" id="scCapt">
+          <div class="cap-beams" id="cBeams"></div>
+          <div class="cap-giant" id="cGiant"></div>
+          <div class="cap-lbl" id="cLbl"></div>
+          <div class="nameblock" id="cName"><span class="a" id="cA"></span><span class="b" id="cB"></span></div>
+          <div class="nick" id="cNick"></div>
+          <div class="cap-walk" id="cWalk">&#9835; Walk-up song</div>
+          <div class="cap-card" id="cCard"></div>
+        </div>
+
+        <div class="sc" id="scFace">
+          <div class="fo-half l" id="foL"><div class="fo-team">Team Blue</div><div class="fo-cap">Jeff &ldquo;G&rdquo; Giovannone</div><div class="fo-card" id="foCL"></div></div>
+          <div class="fo-half r" id="foR"><div class="fo-team">Team Green</div><div class="fo-cap">Justin Palermo</div><div class="fo-card" id="foCR"></div></div>
+          <div class="fo-crack" id="foCrack"></div>
+          <div class="fo-vs" id="foVs">VS</div>
+          <div class="fo-foot" id="foFoot">20 players &middot; 2 captains &middot; 18 picks</div>
+        </div>
+
+        <div class="sc" id="scOrder">
+          <div class="od-flood" id="odFlood"></div>
+          <div class="od-lbl" id="odLbl"></div>
+          <div class="coin-w" id="coinW"><div class="coin" id="coin"><div class="cf h">HEADS</div><div class="cf t">TAILS</div></div></div>
+          <svg class="od-trophy" id="odTrophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24v16c0 9-5 15-12 17-7-2-12-8-12-17z" fill="currentColor"/><path d="M20 10H8c0 10 4 16 13 17M44 10h12c0 10-4 16-13 17" fill="none" stroke="currentColor" stroke-width="4"/><rect x="29" y="38" width="6" height="10" fill="currentColor"/><rect x="20" y="48" width="24" height="8" rx="2" fill="currentColor"/></svg>
+          <div class="od-team" id="odTeam"></div>
+          <div class="od-sub" id="odSub"></div>
+          <div class="od-strip" id="odStrip"></div>
+          <div class="od-note" id="odNote"></div>
+        </div>
+        <canvas class="fx" id="lbFx"></canvas>
+      </div>
+      <div class="vig"></div><div class="flash" id="lbFlash"></div>
+    </div>
+  </div>
+
+  <div class="ctl" style="margin-top:14px">
+    <button class="btn ghost sm" id="lbBack" type="button">&#9664; Back</button>
+    <button class="btn" id="lbNext" type="button">Next &#9654;</button>
+    <button class="btn" id="lbShow" type="button">&#9654; Play the whole show</button>
+    <label>Who picks first<select id="firstMode"><option value="champ-blue">Last year&rsquo;s champion: Blue</option><option value="champ-green">Last year&rsquo;s champion: Green</option><option value="coin">Coin flip</option></select></label>
+    <label>Show length<span class="seg" id="len2"><button aria-pressed="true" data-v="1">Full</button><button aria-pressed="false" data-v="0.62">Quick</button></span></label>
+  </div>
+  <div class="ctl" style="margin-top:0">
+    <label class="btn ghost sm filebtn">Load intro video<input type="file" accept="video/*" id="vidFile" hidden></label>
+    <button class="btn ghost sm" id="lbSound" type="button">Sound check</button>
+    <button class="btn ghost sm" id="lbDraft" type="button">Start the draft &rarr;</button>
+  </div>
+  <p class="note" id="lbHint" style="min-height:18px"></p>
+  <p class="phonenote">This is the Zoom broadcast screen scaled down. Captains and spectators get phone layouts in a later mockup.</p>
+</section>
+
 <!-- ============== TAB: DRAFT ROOM ============== -->
-<section id="tab-reveal">
+<section id="tab-reveal" hidden>
   <h2>The draft room</h2>
   <p class="sub">This is the screen Desi shares on Zoom. The board is always up: who is on the clock, the 18-pick board, the pool and the recent picks. When a pick is in, the reveal takes over the screen, then the card flies onto the board. Press <b>Start draft</b>, switch <b>Viewing as</b> to a captain, tap a player in the pool and confirm. Or turn on <b>Auto-play</b> and watch.</p>
 
@@ -318,6 +477,12 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
         <label>State<span class="seg" id="cState"><button aria-pressed="true" data-v="">Undrafted</button><button aria-pressed="false" data-v="blue">Blue</button><button aria-pressed="false" data-v="green">Green</button></span></label>
       </div>
       <div class="ctl" style="margin-top:0">
+        <label class="btn ghost sm filebtn">Load photo<input type="file" accept="image/*" id="photoOne" hidden></label>
+        <label class="btn ghost sm filebtn">Load many photos<input type="file" accept="image/*" multiple id="photoMany" hidden></label>
+        <button class="btn ghost sm" id="photoClear" type="button">Clear photos</button>
+      </div>
+      <p class="note" style="max-width:300px;margin:0 0 6px">Photos stay on this device. Name a file like blake.jpg to match a player, or load any pictures and they fill the players in order.</p>
+      <div class="ctl" style="margin-top:0">
         <label>Data<span class="seg" id="cData"><button aria-pressed="true" data-v="full">Full</button><button aria-pressed="false" data-v="sparse">Missing fields</button></span></label>
         <label>Special<span class="seg" id="cSpecial"><button aria-pressed="true" data-v="">None</button><button aria-pressed="false" data-v="irr">Mr. Irrelevant</button></span></label>
       </div>
@@ -366,7 +531,13 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     known: KNOWN[i % KNOWN.length], hot: HOT[i % HOT.length], song: SONGS[i % SONGS.length], str: STR[i % STR.length], weak: WEAK[i % WEAK.length],
   }));
   PLAYERS[4].last = 'Mocksworth-Fakely';   // a long name to prove the layout holds
+  const CAPTS = {
+    blue:  { id: 'capt-blue',  first: 'Jeff',   last: 'Giovannone', nick: 'G', hue: 210, hcp: null, known: 'Placeholder: captain one-liner goes here', str: [], hot: '', song: '' },
+    green: { id: 'capt-green', first: 'Justin', last: 'Palermo',    nick: '',  hue: 140, hcp: null, known: 'Placeholder: captain one-liner goes here', str: [], hot: '', song: '' },
+  };
   const byId = Object.fromEntries(PLAYERS.map((p) => [p.id, p]));
+  byId['capt-blue'] = CAPTS.blue; byId['capt-green'] = CAPTS.green;
+  const PHOTO = {};   // player id -> object URL of a photo loaded on this device
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   const TEAMNAME = { blue: 'Team Blue', green: 'Team Green' };
   const ORDER = []; for (let r = 1, o = 0; r <= 9; r++) for (const t of (r % 2 ? ['blue','green'] : ['green','blue'])) ORDER.push({ overall: ++o, round: r, team: t });
@@ -375,14 +546,14 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   const SIL = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="40" r="22" fill="rgba(255,255,255,.2)"/><path d="M14 120c0-30 20-46 46-46s46 16 46 46z" fill="rgba(255,255,255,.2)"/><path d="M38 28c4-14 20-20 34-14 6 3 10 8 12 14z" fill="rgba(255,255,255,.28)"/></svg>';
   function cardHTML(p, o = {}) {
     const sparse = o.sparse;
-    const chip = o.pick ? `R${o.pick.round} &middot; #${o.pick.overall}` : '2027 Draft';
+    const chip = o.chip || (o.pick ? `R${o.pick.round} &middot; #${o.pick.overall}` : '2027 Draft');
     const rows = [];
     if (p.known && !sparse) rows.push(`<div class="r"><b>Known for</b>${esc(p.known)}</div>`);
     if (p.hot && !sparse) rows.push(`<div class="r q"><b>Hot take</b>${esc(p.hot)}</div>`);
     if (p.str && p.str.length) rows.push(`<div class="r"><b>Strengths</b><div class="tags">${p.str.map((x) => `<span>${esc(x)}</span>`).join('')}</div></div>`);
     if (p.song && !sparse) rows.push(`<div class="r"><b>Walk-up song</b>&#9835; ${esc(p.song)}</div>`);
     const place = [p.hometown, p.course].filter(Boolean).join(' &middot; ');
-    const foot = o.team ? TEAMNAME[o.team] : 'Undrafted';
+    const foot = o.foot || (o.team ? TEAMNAME[o.team] : 'Undrafted');
     return `<div class="card ${o.rv ? 'rv' : ''}" data-team="${o.team || ''}" style="--h:${p.hue};${o.cw ? `--cw:${o.cw}` : ''}"><div class="face">
       <div class="ph">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : SIL}</div>
       <div class="tb"><span class="chip">${chip}</span><div class="hcp"><small>HCP</small><b class="hv">${p.hcp != null ? p.hcp.toFixed(1) : '&ndash;'}</b></div></div>
@@ -511,6 +682,8 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     { id: 'hit1',   name: 'Name drop 1',       when: 'The first name slams in',                           synth: (c, d, t) => SND.impact(c, d, t, .9) },
     { id: 'hit2',   name: 'Name drop 2',       when: 'The last name slams in: the big one',               synth: (c, d, t) => SND.impact(c, d, t, 1.15) },
     { id: 'stab',   name: 'Big stab',          when: 'The card lands and the photo appears',              synth: (c, d, t) => SND.stab(c, d, t, 1.9, 1) },
+    { id: 'entrance', name: 'Captain entrance', when: 'Lights drop on each captain: three drum hits into a stab', synth: (c, d, t) => { SND.taiko(c, d, t, 1); SND.taiko(c, d, t + .45, 1); SND.taiko(c, d, t + .9, 1.1); SND.stab(c, d, t + 1.35, 1.7, .9); } },
+    { id: 'walkon', name: 'Captain walk-up song', when: 'Plays under each captain entrance. Load a clip: there is no built-in', synth: null },
     { id: 'club',   name: 'Club horn',         when: 'Card landing: the "bew bew bew bew" stutter',      synth: SND.club },
     { id: 'crowd',  name: 'Crowd',             when: 'Right after the card lands',                        synth: SND.crowd },
     { id: 'whoosh', name: 'Whoosh',            when: 'The nickname swoosh, and the card flying to the board', synth: SND.whoosh },
@@ -537,7 +710,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     try {
       if (u && u.buf && (source === 'file' || (source !== 'synth' && u.mode === 'file'))) {
         const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = u.buf; g.gain.value = u.gain; b.connect(g).connect(master); b.start();
-      } else slot.synth(AC, master, AC.currentTime + .005);
+      } else if (slot.synth) slot.synth(AC, master, AC.currentTime + .005);
     } catch (e) { console.warn(id, e); }
   }
   $('vol').addEventListener('input', () => { if (master) master.gain.value = +$('vol').value / 100; });
@@ -548,7 +721,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
     for (let i = 0; i < d.length; i++) { pk = Math.max(pk, Math.abs(d[i])); sum += d[i] * d[i]; }
     return { peak: +pk.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4) };
   };
-  window.__SND = SLOTS.map((x) => x.id);
+  window.__SND = SLOTS.filter((x) => x.synth).map((x) => x.id);
 
   /* ---- Sound lab: recorded files and the library (files are kept in this browser with IndexedDB) ---- */
   const LIBMETA = [["462", "Huge crowd cheering victory", 8.0, "Crowd and cheering"], ["3022", "Stadium joy shouting crowd", 8.0, "Crowd and cheering"], ["363", "Stadium chaotic loud applause, drums and chants", 8.0, "Crowd and cheering"], ["459", "Male crowd cheering short", 4.4, "Crowd and cheering"], ["457", "Male crowd cheering and whistling", 8.0, "Crowd and cheering"], ["610", "Cheering crowd loud whistle", 8.0, "Crowd and cheering"], ["2111", "Crowd at the stadium", 5.3, "Crowd and cheering"], ["2110", "Crowd yelling at stadium", 6.4, "Crowd and cheering"], ["520", "Weak club intro cheering", 8.0, "Crowd and cheering"], ["438", "Crowd chanting at stadium", 8.0, "Crowd and cheering"], ["436", "Whistling stadium crowd", 8.0, "Crowd and cheering"], ["724", "Cinematic trailer apocalypse horn", 8.0, "Horns and brass"], ["713", "Horns of vengeance", 8.0, "Horns and brass"], ["631", "Grand brass fanfare", 5.4, "Horns and brass"], ["722", "Successful horns fanfare", 3.2, "Horns and brass"], ["2289", "Warfare horn", 5.0, "Horns and brass"], ["1647", "Basketball buzzer", 4.0, "Sirens and buzzers"], ["941", "Ice hockey sports buzzer", 4.0, "Sirens and buzzers"], ["1649", "Siren tone", 2.5, "Sirens and buzzers"], ["1643", "Police siren US", 1.9, "Sirens and buzzers"], ["566", "Drum Roll", 6.0, "Drums and build-ups"], ["577", "Tension and suspense drum roll", 8.0, "Drums and build-ups"], ["2902", "Movie impact intro presentation", 6.0, "Impacts and other"], ["567", "Tribal ritual drums", 8.0, "Drums and build-ups"], ["490", "Human single heart beat", 1.1, "Impacts and other"], ["973", "Party sad horn", 2.0, "Impacts and other"]];  // [id, title, seconds, category]. The audio itself is not stored in the repo (license).
@@ -578,7 +751,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
       const u = USER[sl.id], has = !!(u && u.buf), m = modeOf(u);
       const pr = (v) => `aria-pressed="${m === v}"`;
       return `<div class="lab-row" data-id="${sl.id}"><div class="lab-h"><b>${sl.name}</b><span>${sl.when}</span></div>
-        <div class="lab-c"><button class="btn ghost sm" data-a="synth">&#9654; Built-in</button>
+        <div class="lab-c"><button class="btn ghost sm" data-a="synth" ${sl.synth ? '' : 'disabled'}>&#9654; Built-in</button>
         <button class="btn ghost sm" data-a="file" ${has ? '' : 'disabled'}>&#9654; Your file</button>
         <label class="btn ghost sm filebtn">Load file<input type="file" accept="audio/*" data-a="load" hidden></label>
         <span class="seg"><button data-a="mode" data-v="synth" ${pr('synth')}>Built-in</button><button data-a="mode" data-v="file" ${pr('file')} ${has ? '' : 'disabled'}>File</button><button data-a="mode" data-v="off" ${pr('off')}>Off</button></span>
@@ -623,17 +796,52 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   $('libBox').addEventListener('change', (e) => { const sel = e.target.closest('[data-l="assign"]'); if (sel && sel.value) { libAssign(sel.value, sel.closest('.lib-row').dataset.lib); sel.value = ''; } });
   drawLib();
 
+  /* ---- Photos: loaded on this device, kept in IndexedDB ---- */
+  const pdb = () => new Promise((res, rej) => { try { const r = indexedDB.open('draftnight-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+  function photosChanged() { drawBig(); drawCardPool(); if (typeof D !== 'undefined' && D) drawAll(); }
+  async function setPhoto(id, blob, save = true) {
+    if (PHOTO[id]) URL.revokeObjectURL(PHOTO[id]);
+    PHOTO[id] = URL.createObjectURL(blob); if (byId[id]) byId[id].photo = PHOTO[id];
+    if (save) { try { const db = await pdb(); db.transaction('s', 'readwrite').objectStore('s').put(blob, id); } catch (e) { /* this visit only */ } }
+  }
+  async function clearPhotos() {
+    Object.keys(PHOTO).forEach((id) => { URL.revokeObjectURL(PHOTO[id]); delete PHOTO[id]; if (byId[id]) byId[id].photo = ''; });
+    try { const db = await pdb(); db.transaction('s', 'readwrite').objectStore('s').clear(); } catch (e) { /* nothing stored */ }
+    photosChanged();
+  }
+  async function restorePhotos() {
+    try {
+      const db = await pdb();
+      for (const id of Object.keys(byId)) { const blob = await new Promise((r) => { const q = db.transaction('s').objectStore('s').get(id); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); if (blob) await setPhoto(id, blob, false); }
+      photosChanged();
+    } catch (e) { /* no storage */ }
+  }
+  async function loadPhotos(files) {
+    const imgs = [...files].filter((f) => f.type.startsWith('image/')), rest = [];
+    for (const f of imgs) {
+      const n = f.name.toLowerCase().replace(/\.[^.]+$/, ''), p = PLAYERS.find((x) => n.includes(x.id) || n.includes((x.first + x.last).toLowerCase()));
+      if (p) await setPhoto(p.id, f); else rest.push(f);
+    }
+    const free = PLAYERS.filter((p) => !PHOTO[p.id]);
+    for (let i = 0; i < rest.length && i < free.length; i++) await setPhoto(free[i].id, rest[i]);
+    photosChanged();
+  }
+  $('photoOne').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f && f.type.startsWith('image/')) { await setPhoto(cs.id, f); photosChanged(); } e.target.value = ''; });
+  $('photoMany').addEventListener('change', async (e) => { await loadPhotos(e.target.files); e.target.value = ''; });
+  $('photoClear').addEventListener('click', clearPhotos);
+
   /* ---------- TABS + GATE ---------- */
   $('enter').addEventListener('click', () => { audio(); play('land'); $('gate').classList.add('out'); });
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === b));
-    ['reveal', 'cards', 'lab'].forEach((k) => { $('tab-' + k).hidden = b.dataset.t !== k; });
+    ['lobby', 'reveal', 'cards', 'lab'].forEach((k) => { $('tab-' + k).hidden = b.dataset.t !== k; });
   }));
   function seg(id, cb) { const el = $(id); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); cb(b.dataset.v); }); }
 
   /* ---------- CARDS TAB ---------- */
   const cs = { id: 'jules', state: '', data: 'full', special: '' };
   PLAYERS.forEach((p) => { for (const sel of ['cPlayer']) { const o = document.createElement('option'); o.value = p.id; o.textContent = `${p.first} ${p.last}${p.nick ? ' "' + p.nick + '"' : ''}`; $(sel).appendChild(o); } });
+  for (const k of ['blue', 'green']) { const o = document.createElement('option'); o.value = CAPTS[k].id; o.textContent = `${CAPTS[k].first} ${CAPTS[k].last} (${k} captain)`; $('cPlayer').appendChild(o); }
   $('cPlayer').value = cs.id;
   function drawBig() {
     const p = byId[cs.id];
@@ -642,11 +850,14 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   }
   $('cPlayer').addEventListener('change', (e) => { cs.id = e.target.value; drawBig(); });
   seg('cState', (v) => { cs.state = v; drawBig(); }); seg('cData', (v) => { cs.data = v; drawBig(); }); seg('cSpecial', (v) => { cs.special = v; drawBig(); });
-  const avatar = (p) => `<div class="av" style="--h:${p.hue}">${SIL}</div>`;
-  $('pool').innerHTML = PLAYERS.map((p, i) => {
+  const avatar = (p) => p.photo ? `<div class="av" style="background:url(${p.photo}) 50% 20%/cover"></div>` : `<div class="av" style="--h:${p.hue}">${SIL}</div>`;
+  function drawCardPool() {
+    $('pool').innerHTML = PLAYERS.map((p, i) => {
     const drafted = i === 2 ? 'blue' : i === 5 ? 'green' : i === 9 ? 'blue' : '';
     return `<button class="tile ${drafted ? 'drafted' : ''}" data-id="${p.id}" ${drafted ? `data-pick="#${i + 1}" style="--tcc:var(--${drafted})"` : ''}>${avatar(p)}<span><b>${esc(p.first)} ${esc(p.last.length > 9 ? p.last.slice(0, 7) + '…' : p.last)}</b><small>HCP ${p.hcp.toFixed(1)}${p.nick ? ' · ' + esc(p.nick) : ''}</small></span></button>`;
   }).join('');
+  }
+  drawCardPool();
   $('pool').addEventListener('click', (e) => { const t = e.target.closest('.tile'); if (!t) return; cs.id = t.dataset.id; $('cPlayer').value = cs.id; drawBig(); scrollTo({ top: 0, behavior: 'smooth' }); });
   $('slots').innerHTML = [[1,'blue',0],[2,'green',1],[3,'green',2],[4,'blue',3]].map(([n, tm, i]) => `<div class="slot" style="--tcc:var(--${tm})"><em>#${n}</em><b>${esc(PLAYERS[i].last.length > 9 ? PLAYERS[i].first : PLAYERS[i].last)}</b><span>${PLAYERS[i].hcp.toFixed(1)}</span></div>`).join('');
   drawBig();
@@ -711,7 +922,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   function drawPool() {
     const used = new Set(D.picks.map((x) => x.id));
     $('bdPool').innerHTML = [...PLAYERS].sort((a, b) => a.hcp - b.hcp).map((p) => { const pk = D.picks.find((x) => x.id === p.id);
-      return `<button class="pt ${pk ? 'gone ' + pk.team : ''} ${D.sel === p.id ? 'sel' : ''}" data-id="${p.id}" ${pk ? 'disabled' : ''}><span class="av" style="--h:${p.hue}">${SIL}</span><span><b>${esc(short(p))}</b><small>HCP ${p.hcp.toFixed(1)}</small></span></button>`; }).join('');
+      return `<button class="pt ${pk ? 'gone ' + pk.team : ''} ${D.sel === p.id ? 'sel' : ''}" data-id="${p.id}" ${pk ? 'disabled' : ''}><span class="av" style="--h:${p.hue}${p.photo ? `;background:url(${p.photo}) 50% 20%/cover` : ''}">${p.photo ? '' : SIL}</span><span><b>${esc(short(p))}</b><small>HCP ${p.hcp.toFixed(1)}</small></span></button>`; }).join('');
     $('bdPoolN').textContent = `${PLAYERS.length - used.size} left`;
   }
   function drawTicker() {
@@ -846,7 +1057,170 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   $('firstPick').addEventListener('change', resetDraft);
   $('clockSecs').addEventListener('change', () => { if (D.status === 'ready') paintClock(secs()); });
   resetDraft();
+  restorePhotos();
   window.__room = { get D() { return D; }, doPick, startClock, canPick, avail, setScale: (v) => { SCALE = v; } };
+
+  /* ---------- LOBBY, INTRO, CAPTAIN ENTRANCES, FACE-OFF, WHO PICKS FIRST ---------- */
+  function makeFx(stageEl, worldEl, canvas, flashEl) {
+    const c2 = canvas.getContext('2d'); let ps = [], raf = 0;
+    const col = () => getComputedStyle(stageEl).getPropertyValue('--tc');
+    function shk(power = 1) { if (reduce) return; worldEl.style.setProperty('--sh', power); worldEl.classList.remove('shake'); void worldEl.offsetWidth; worldEl.classList.add('shake'); }
+    function fl() { flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
+    function rg(x, y) { const r = document.createElement('div'); r.className = 'ring'; r.style.left = x; r.style.top = y; worldEl.appendChild(r); setTimeout(() => r.remove(), 900); }
+    function tk() { c2.clearRect(0, 0, canvas.width, canvas.height); ps = ps.filter((p) => p.life > 0); ps.forEach((p) => { p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.life -= .011; p.rot += p.vr; c2.save(); c2.globalAlpha = Math.max(0, p.life); c2.translate(p.x, p.y); c2.rotate(p.rot); c2.fillStyle = p.c; c2.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); c2.restore(); }); raf = ps.length ? requestAnimationFrame(tk) : 0; if (!raf) c2.clearRect(0, 0, canvas.width, canvas.height); }
+    function bst(x, y, colors, n = 70, power = 1) {
+      if (reduce) return; const w = canvas.width = canvas.clientWidth, h = canvas.height = canvas.clientHeight;
+      for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = (3 + Math.random() * 9) * power * (w / 900); ps.push({ x: x * w, y: y * h, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, g: .22 * (w / 900), r: 2 + Math.random() * 4, c: colors[i % colors.length], life: 1, rot: Math.random() * 6, vr: (Math.random() - .5) * .4 }); }
+      if (!raf) raf = requestAnimationFrame(tk);
+    }
+    return { shake: shk, flash: fl, ring: rg, burst: bst, tc: col };
+  }
+  const lbStage = $('lbStage'), lbWorld = $('lbWorld'), LFX = makeFx(lbStage, lbWorld, $('lbFx'), $('lbFlash'));
+  const lb = { timers: [], lobbyT: null, joinT: null, showT: null, show: false, idx: 0, videoUrl: '', firstTeam: null };
+  const SCN = [['lobby', 'Lobby'], ['video', 'Intro video'], ['blue', 'Blue captain'], ['green', 'Green captain'], ['faceoff', 'Face-off'], ['order', 'Who picks first']];
+  const DUR = { lobby: 9000, video: 6500, blue: 11500, green: 11500, faceoff: 8000, order: 13500 };
+  const ROOM = ['Jeff “G” Giovannone', 'Justin Palermo'].concat(PLAYERS.map((p) => p.first + ' ' + p.last));
+  const lat = (ms, fn) => lb.timers.push(setTimeout(fn, ms * SCALE));
+  const cp = () => (role === 'x' ? 1 : 1);   // (placeholder to keep scope simple)
+  seg('len2', (v) => { SCALE = +v; document.querySelectorAll('#len button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
+  $('rail').innerHTML = SCN.map((x, i) => `<button type="button" data-i="${i}">${x[1]}</button>`).join('') + '<button type="button" data-i="draft">Draft room &rarr;</button>';
+  $('lobGrid').innerHTML = ROOM.map((n, i) => `<div class="lc ${i === 0 ? 'cap blue' : i === 1 ? 'cap green' : ''}">${esc(n)}</div>`).join('');
+
+  function lbClear() {
+    lb.timers.forEach(clearTimeout); lb.timers = []; clearInterval(lb.lobbyT); clearInterval(lb.joinT);
+    const v = $('lbVid'); try { v.pause(); } catch (e) { /* no video */ }
+    document.querySelectorAll('#lbWorld .sc').forEach((e) => e.classList.remove('on'));
+    $('lbRays').classList.remove('on'); $('cBeams').classList.remove('on');
+  }
+  const HINT = {
+    lobby: 'Lobby: people join as the countdown runs. The real room shows who is connected. Commissioner runs the show from here.',
+    video: 'Intro video: plays your file (about 30 to 60 seconds). Load one with the button to preview it here.',
+    blue: 'Captain entrance: the lights drop, drums hit, the name slams in twice, then the card lands. Engine scene: blue-captain.',
+    green: 'Captain entrance: same sequence for the other captain. Engine scene: green-captain.',
+    faceoff: 'Face-off: both captains meet in the middle. Engine scene: faceoff.',
+    order: 'Who picks first: the champion announcement, or the coin flip. The result sets the pick order for the draft.',
+  };
+  function goScene(i) {
+    lbClear(); lb.idx = i; const name = SCN[i][0];
+    document.querySelectorAll('#rail button').forEach((b) => b.setAttribute('aria-current', b.dataset.i === String(i)));
+    $('lbHint').textContent = HINT[name];
+    ({ lobby: sceneLobby, video: sceneVideo, blue: () => sceneCaptain('blue'), green: () => sceneCaptain('green'), faceoff: sceneFace, order: sceneOrder })[name]();
+  }
+
+  function sceneLobby() {
+    lbStage.dataset.team = 'blue'; $('scLobby').classList.add('on');
+    let left = 45, joined = 0, watch = 0; const chips = [...$('lobGrid').children];
+    chips.forEach((c) => c.classList.remove('in')); $('lobN').textContent = '0 of 20'; $('lobW').textContent = ''; $('lobCl').textContent = 'Draft starts in'; $('lobT').className = 'lob-t'; $('lobT').textContent = fmtClock(left);
+    const join = (el) => { el.classList.add('in'); joined++; $('lobN').textContent = `${joined} of 20`; if (joined === 20) play('whoosh'); };
+    lat(500, () => join(chips[0])); lat(1300, () => join(chips[1]));
+    lb.joinT = setInterval(() => { const off = chips.filter((c) => !c.classList.contains('in')); if (!off.length) { clearInterval(lb.joinT); return; } join(off[Math.floor(Math.random() * off.length)]); watch += Math.random() < .6 ? 1 : 0; $('lobW').textContent = `Plus ${watch} watching`; }, 650 * SCALE);
+    lb.lobbyT = setInterval(() => {
+      left = Math.max(0, left - 1); $('lobT').textContent = fmtClock(left);
+      if (left <= 10 && left > 0) { play('beat'); }
+      if (left === 0) { clearInterval(lb.lobbyT); $('lobCl').textContent = 'We are live'; $('lobT').textContent = 'GO'; $('lobT').classList.add('go'); play('hit2'); play('stab'); LFX.shake(1); LFX.flash(); }
+    }, 1000 * SCALE);
+  }
+
+  function sceneVideo() {
+    $('scVideo').classList.add('on'); const v = $('lbVid');
+    if (lb.videoUrl) {
+      $('vidPh').style.display = 'none'; v.style.display = 'block'; v.volume = +$('vol').value / 100; v.currentTime = 0; v.play().catch(() => {});
+      v.onended = () => { if (lb.show) nextScene(); };
+    } else {
+      v.style.display = 'none'; $('vidPh').style.display = 'grid'; let n = 5; $('vidN').textContent = n;
+      lb.lobbyT = setInterval(() => { n--; if (n <= 0) { clearInterval(lb.lobbyT); $('vidN').innerHTML = '&#9654;'; return; } $('vidN').textContent = n; play('beat'); }, 900 * SCALE);
+    }
+  }
+  $('vidFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; if (lb.videoUrl) URL.revokeObjectURL(lb.videoUrl); lb.videoUrl = URL.createObjectURL(f); $('lbVid').src = lb.videoUrl; $('lbHint').textContent = `Loaded ${f.name}. Open the Intro video scene to play it.`; e.target.value = ''; });
+
+  function sceneCaptain(tm) {
+    const c = CAPTS[tm]; lbStage.dataset.team = tm; $('scCapt').classList.add('on');
+    ['cGiant', 'cLbl', 'cNick', 'cWalk', 'cCard'].forEach((id) => { $(id).classList.remove('go'); }); $('cCard').innerHTML = '';
+    $('cA').className = 'a'; $('cB').className = 'b'; $('cA').textContent = ''; $('cB').textContent = ''; $('cNick').textContent = ''; $('cNick').className = 'nick';
+    $('cGiant').textContent = tm; $('cLbl').textContent = `${TEAMNAME[tm]} captain`; $('cWalk').textContent = '♫ Walk-up song';
+    lat(300, () => { play('entrance'); play('walkon'); });
+    lat(1300, () => { $('cGiant').classList.add('go'); });
+    lat(2000, () => { $('cLbl').classList.add('go'); });
+    lat(3100, () => { $('cA').textContent = c.first; $('cA').classList.add('slam'); play('hit1'); LFX.shake(1); LFX.ring('14%', '40%'); LFX.burst(.14, .4, ['#fff', LFX.tc()], 30, .8); });
+    lat(3900, () => { $('cB').textContent = c.last; fitName($('cB'), c.last); $('cB').classList.add('slam'); play('hit2'); LFX.shake(1.4); LFX.ring('24%', '56%'); });
+    lat(4700, () => { if (c.nick) { $('cNick').textContent = `“${c.nick}”`; $('cNick').classList.add('go'); play('whoosh'); } });
+    lat(5300, () => {
+      $('cBeams').classList.add('on'); LFX.flash();
+      $('cCard').innerHTML = cardHTML(c, { team: tm, rv: true, chip: 'Captain', foot: `${TEAMNAME[tm]} · Captain` }); $('cCard').classList.add('go'); $('cCard').querySelector('.card').classList.add('go');
+      play('stab'); play('club'); play('crowd'); LFX.shake(1.2); LFX.burst(.75, .5, [LFX.tc(), '#fff', '#f4c95d'], 110, 1.2);
+    });
+    lat(6700, () => $('cWalk').classList.add('go'));
+  }
+
+  function sceneFace() {
+    lbStage.dataset.team = 'blue'; $('scFace').classList.add('on');
+    ['foL', 'foR', 'foCL', 'foCR', 'foCrack', 'foVs', 'foFoot'].forEach((id) => $(id).classList.remove('go'));
+    $('foCL').innerHTML = cardHTML(CAPTS.blue, { team: 'blue', chip: 'Captain', foot: 'Team Blue' }); $('foCR').innerHTML = cardHTML(CAPTS.green, { team: 'green', chip: 'Captain', foot: 'Team Green' });
+    lat(300, () => { $('foL').classList.add('go'); $('foR').classList.add('go'); play('whoosh'); });
+    lat(1300, () => { $('foCL').classList.add('go'); $('foCR').classList.add('go'); play('whoosh'); });
+    lat(2700, () => { $('foCrack').classList.add('go'); LFX.flash(); play('hit2'); LFX.shake(1.6); });
+    lat(3000, () => { $('foVs').classList.add('go'); play('stab'); play('club'); play('crowd'); LFX.burst(.5, .5, ['#4da3ff', '#5eea8a', '#fff'], 150, 1.4); });
+    lat(4600, () => $('foFoot').classList.add('go'));
+  }
+
+  function buildStrip(first) {
+    const o = makeOrder(first); $('odStrip').innerHTML = o.map((x) => `<div class="od-sq ${x.team} ${x.overall === 18 ? 'irr' : ''}">${x.overall}</div>`).join('');
+    return [...$('odStrip').children];
+  }
+  function sceneOrder() {
+    $('scOrder').classList.add('on');
+    ['odFlood', 'odLbl', 'odNote', 'coinW'].forEach((id) => $(id).classList.remove('on')); ['odTrophy', 'odTeam', 'odSub', 'coin'].forEach((id) => $(id).classList.remove('go'));
+    $('odTeam').textContent = ''; $('odSub').textContent = ''; $('odStrip').innerHTML = ''; $('odLbl').textContent = ''; $('odNote').textContent = '';
+    const mode = $('firstMode').value, coin = mode === 'coin', result = Math.random() < .5 ? 'heads' : 'blue-green';
+    const team = coin ? (result === 'heads' ? 'blue' : 'green') : (mode === 'champ-green' ? 'green' : 'blue');
+    lb.firstTeam = team;
+    const finish = (t0) => {
+      lat(t0, () => { const sq = buildStrip(team); sq.forEach((q, i) => lat(i * 110, () => q.classList.add('in'))); play('whoosh'); });
+      lat(t0 + 2600, () => { $('odNote').textContent = 'Snake draft: the order flips every round. Pick 18 is Mr. Irrelevant.'; $('odNote').classList.add('on'); });
+    };
+    const slamTeam = (sub) => {
+      lbStage.dataset.team = team; $('odFlood').classList.add('on'); $('odTeam').textContent = TEAMNAME[team]; $('odTeam').classList.add('go'); $('odSub').textContent = sub; $('odSub').classList.add('go');
+      play('hit2'); play('stab'); play('crowd'); LFX.shake(1.5); LFX.flash(); LFX.burst(.5, .5, [LFX.tc(), '#fff', '#f4c95d'], 130, 1.3);
+    };
+    if (!coin) {
+      lat(300, () => { $('odLbl').textContent = 'The first pick belongs to'; $('odLbl').classList.add('on'); play('riser'); });
+      lat(2600, () => { $('odTrophy').classList.add('go'); });
+      lat(3000, () => { slamTeam('Last year’s champion'); });
+      finish(5400);
+    } else {
+      lat(300, () => { $('odLbl').textContent = 'Blue calls heads · Green calls tails'; $('odLbl').classList.add('on'); $('coinW').classList.add('on'); play('riser'); });
+      lat(2200, () => {
+        const c = $('coin'); c.style.setProperty('--turns', 5); c.style.setProperty('--end', result === 'heads' ? '0deg' : '180deg'); c.style.setProperty('--dur', (2.6 * SCALE) + 's'); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); play('whoosh');
+      });
+      lat(4900, () => { play('land'); LFX.shake(.8); $('odLbl').textContent = result === 'heads' ? 'Heads' : 'Tails'; });
+      lat(5900, () => { $('coinW').classList.remove('on'); $('odTrophy').classList.add('go'); slamTeam('wins the flip and picks first'); });
+      finish(8600);
+    }
+  }
+
+  /* ----- run of show ----- */
+  function nextScene() { if (lb.idx < SCN.length - 1) goScene(lb.idx + 1); else goDraft(); }
+  function goDraft() {
+    lb.show = false; clearTimeout(lb.showT); lbClear();
+    const ft = lb.firstTeam || ($('firstMode').value === 'champ-green' ? 'green' : $('firstMode').value === 'coin' ? (Math.random() < .5 ? 'blue' : 'green') : 'blue');
+    $('firstPick').value = ft; document.querySelector('.tab[data-t="reveal"]').click(); resetDraft(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function showStep(i) {
+    if (!lb.show) return; goScene(i);
+    if (SCN[i][0] === 'video' && lb.videoUrl) return;          // a loaded video advances when it ends
+    lb.showT = setTimeout(() => { if (!lb.show) return; if (i < SCN.length - 1) showStep(i + 1); else goDraft(); }, DUR[SCN[i][0]] * SCALE);
+  }
+  const manual = () => { lb.show = false; clearTimeout(lb.showT); };
+  $('rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; audio(); manual(); if (b.dataset.i === 'draft') goDraft(); else goScene(+b.dataset.i); });
+  $('lbNext').addEventListener('click', () => { audio(); manual(); nextScene(); });
+  $('lbBack').addEventListener('click', () => { audio(); manual(); goScene(Math.max(0, lb.idx - 1)); });
+  $('lbShow').addEventListener('click', () => { audio(); lb.show = true; lb.firstTeam = null; showStep(0); });
+  $('lbDraft').addEventListener('click', () => { audio(); manual(); goDraft(); });
+  $('lbSound').addEventListener('click', () => { audio(); play('hit2'); setTimeout(() => play('stab'), 500); });
+  $('firstMode').addEventListener('change', () => { lb.firstTeam = null; });
+  window.__lb = { goScene, lb, get team() { return lb.firstTeam; } };
+  goScene(0);
+
 })();
 </script>
 </body>

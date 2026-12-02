@@ -33,6 +33,8 @@ A live sports-style draft, run on Zoom with Desi sharing his screen, that makes 
 6. **Complete.** Scene `rosters`: both teams side by side, revealed one player at a time.
 7. **Closing.** Scene `closing`: short video montage. Scene `countdown`: the live countdown to June 15, 2027 stays on screen.
 
+Mockup status: lobby, intro video slot, both captain entrances, the face-off, and the who-picks-first scene (champion announcement or coin flip) are mocked in `draft/mock/cards.html` (tab "Lobby & intro"). Engine scenes for the intro stage: `video`, `blue-captain`, `green-captain`, `faceoff`. The coin flip stays built in as an alternative. Player photos can be loaded into the mock to see the cards with real faces.
+
 Every scene is controlled by the commissioner and synced from the server, so Zoom and phones play the same moment together.
 
 ## 4. Who picks first, and the coin flip

@@ -14,7 +14,7 @@ import { buildOrder, other, TEAMS } from './snake.js';
 export const STATUS = ['setup', 'lobby', 'intro', 'coinflip', 'live', 'paused', 'complete'];
 /** Show scenes the commissioner triggers, so every screen plays the same moment together. */
 export const SCENES = {
-  intro: ['video', 'blue-captain', 'green-captain'],
+  intro: ['video', 'blue-captain', 'green-captain', 'faceoff'],
   coinflip: ['coin', 'order'],
   complete: ['rosters', 'closing', 'countdown'],
 };

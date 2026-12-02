@@ -226,6 +226,7 @@ test('scenes: commissioner-only, and only the ones that belong to the current st
   assert.equal(s1.body.draft.scene, 'blue-captain');
   assert.equal(code(await r.blue({ type: 'scene', name: 'video' })), 'FORBIDDEN');
   assert.equal(code(await r.commish({ type: 'scene', name: 'closing' })), 'BAD_STATE', 'closing only after the draft');
+  assert.equal((await r.commish({ type: 'scene', name: 'faceoff' })).body.draft.scene, 'faceoff');
   const next = await r.commish({ type: 'stage', to: 'coinflip' });
   assert.equal(next.body.draft.scene, null, 'a new stage clears the scene');
 
