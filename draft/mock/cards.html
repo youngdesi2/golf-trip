@@ -355,6 +355,7 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 .pn-in { position:absolute; inset:0; container-type:inline-size; overflow:hidden; border-radius:32px; }
 .pn-screen, .pn-over, .pn-float { font-size:4cqw; }
 .pn[data-team="green"] { --tc:var(--green); }
+.pn[data-team="none"] { --tc:var(--chalk); }
 .pn-notch { position:absolute; top:0; left:50%; width:30cqw; height:5.4cqw; margin-left:-15cqw; background:#1b2b26; border-radius:0 0 4cqw 4cqw; z-index:7; }
 .pn-screen { position:absolute; inset:0; display:flex; flex-direction:column; }
 .pn-top { flex:none; padding:7.5cqw 5cqw 2.4cqw; display:flex; justify-content:space-between; align-items:center; }
@@ -645,22 +646,22 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
 <!-- ============== TAB: PHONES ============== -->
 <section id="tab-phones" hidden>
   <h2>Captain and spectator phones</h2>
-  <p class="sub">Three live phones on the same draft as the Draft room. Press <b>Start draft</b>, then pick on a captain's phone when it is on the clock: tap a player, then confirm. The other phones and the big screen follow. Set <b>Bot captain</b> so one team plays itself and you can play the other. The spectator phone has reaction buttons that float up on the big screen too.</p>
+  <p class="sub">Three identical phones on the same draft as the Draft room, exactly as everyone would get them from the one room link: they open as a spectator. A captain taps <b>Captain sign-in</b>, types their PIN on one plain keypad, and the phone becomes their team's board. Demo PINs: <b>Blue 7421</b>, <b>Green 30518</b>, <b>Commissioner 90817</b>. Press <b>Start draft</b>, sign two phones in as the captains, then pick when it is on the clock. Set <b>Bot captain</b> so one team plays itself.</p>
   <div class="ctl">
     <button class="btn" id="pStart" type="button">&#9654; Start draft</button>
     <button class="btn ghost sm" id="pPause" type="button" disabled>Pause</button>
     <button class="btn ghost sm" id="pUndo" type="button" disabled>Undo last pick</button>
     <button class="btn ghost sm" id="pReset" type="button">Reset</button>
-    <button class="btn ghost sm" id="pSignOut" type="button" title="What happens when the commissioner changes a captain PIN">Sign captains out</button>
+    <button class="btn ghost sm" id="pSignOut" type="button" title="What happens when the commissioner changes a PIN">Sign everyone out</button>
     <label>Bot captain<select id="pBot"><option value="">None: I play both</option><option value="blue">Team Blue plays itself</option><option value="green" selected>Team Green plays itself</option></select></label>
     <label>Zoom lag on phones<select id="pLag"><option value="0">0 sec</option><option value="2000" selected>2 sec</option><option value="4000">4 sec</option></select></label>
     <label>Clock (demo)<select id="pClock"><option value="12">12 sec (demo)</option><option value="20">20 sec</option><option value="60">60 sec (real)</option></select></label>
     <label>Show length<span class="seg" id="len4"><button aria-pressed="true" data-v="1">Full</button><button aria-pressed="false" data-v="0.62">Quick</button></span></label>
   </div>
   <div class="phones" id="phones">
-    <figure class="pfig"><figcaption>Spectator</figcaption><div class="pn" id="pn-spec" data-team="blue"><div class="pn-in"><div class="pn-notch"></div><div class="pn-screen"></div><div class="pn-over" id="pnov-spec"></div><div class="pn-float" id="pnfl-spec"></div></div></div></figure>
-    <figure class="pfig"><figcaption>Blue captain</figcaption><div class="pn" id="pn-blue" data-team="blue"><div class="pn-in"><div class="pn-notch"></div><div class="pn-screen"></div><div class="pn-over" id="pnov-blue"></div><div class="pn-float" id="pnfl-blue"></div></div></div></figure>
-    <figure class="pfig"><figcaption>Green captain</figcaption><div class="pn" id="pn-green" data-team="green"><div class="pn-in"><div class="pn-notch"></div><div class="pn-screen"></div><div class="pn-over" id="pnov-green"></div><div class="pn-float" id="pnfl-green"></div></div></div></figure>
+    <figure class="pfig"><figcaption id="cap-a">Phone 1 &middot; Watching</figcaption><div class="pn" id="pn-a" data-team="blue"><div class="pn-in"><div class="pn-notch"></div><div class="pn-screen"></div><div class="pn-over" id="pnov-a"></div><div class="pn-float" id="pnfl-a"></div></div></div></figure>
+    <figure class="pfig"><figcaption id="cap-b">Phone 2 &middot; Watching</figcaption><div class="pn" id="pn-b" data-team="blue"><div class="pn-in"><div class="pn-notch"></div><div class="pn-screen"></div><div class="pn-over" id="pnov-b"></div><div class="pn-float" id="pnfl-b"></div></div></div></figure>
+    <figure class="pfig"><figcaption id="cap-c">Phone 3 &middot; Watching</figcaption><div class="pn" id="pn-c" data-team="blue"><div class="pn-in"><div class="pn-notch"></div><div class="pn-screen"></div><div class="pn-over" id="pnov-c"></div><div class="pn-float" id="pnfl-c"></div></div></div></figure>
   </div>
   <p class="note" id="pHint" style="margin-top:14px">Zoom lag: a Zoom share runs a second or two behind, so phones hold back the "pick is in" and the card reveal by this much, so nobody sees a pick before the big screen does. The real room lets the commissioner set it.</p>
 </section>
@@ -1553,11 +1554,15 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { if (t.dataset.t === 'close' && !$('scRoster').classList.contains('on') && !$('scMontage').classList.contains('on') && !$('scCount').classList.contains('on')) goClose(0); }));
   window.__cl = { goClose, cl };
 
-  /* ---------- PHONES: spectator and both captains, live on the same draft ---------- */
-  const DEMO_PINS = { blue: '7421', green: '30518' };   // demo only, and different lengths on purpose (4 to 8 digits are allowed). The real PINs are set by the commissioner at setup, kept out of the repo, and stored hashed.
-  const PH = { auth: { blue: false, green: false }, pin: { blue: { v: '', fails: 0, lock: 0, msg: '' }, green: { v: '', fails: 0, lock: 0, msg: '' } }, ui: { spec: { tab: 'board' }, blue: { tab: 'pool', sel: null, q: '', sort: 'hcp' }, green: { tab: 'pool', sel: null, q: '', sort: 'hcp' } }, delay: 2000, bot: 'green', t: [], lastFl: 0 };
-  const ROLES = ['spec', 'blue', 'green'], REACT = ['🔥', '👏', '😂', '😱', '💀', '🐐'];
+  /* ---------- PHONES: one neutral sign-in; any phone becomes a captain by PIN ---------- */
+  const DEMO_PINS = { blue: '7421', green: '30518', commissioner: '90817' };   // demo only, different lengths on purpose (4 to 8 digits allowed). Real PINs are set at setup, kept out of the repo and stored hashed.
+  const PIDS = ['a', 'b', 'c'], REACT = ['🔥', '👏', '😂', '😱', '💀', '🐐'];
+  const PH = { role: { a: 'spec', b: 'spec', c: 'spec' }, pin: {}, ui: {}, delay: 2000, bot: 'green', t: [], lastFl: 0 };
+  PIDS.forEach((id) => { PH.pin[id] = { open: false, v: '', fails: 0, lock: 0, msg: '' }; PH.ui[id] = { tab: 'board', sel: null, q: '', sort: 'hcp' }; });
   const PTABS = { spec: [['board', 'Board'], ['teams', 'Teams'], ['pool', 'Pool']], blue: [['pool', 'Pool'], ['team', 'My team'], ['queue', 'Queue']], green: [['pool', 'Pool'], ['team', 'My team'], ['queue', 'Queue']] };
+  const PROLE_LABEL = { spec: 'Watching', blue: 'Blue captain', green: 'Green captain', commish: 'Commissioner' };
+  const isCaptain = (id) => PH.role[id] === 'blue' || PH.role[id] === 'green';
+  function canPickAs(id) { return isCaptain(id) && D.status === 'live' && slotOf(D.cur).team === PH.role[id]; }
   const pnAv = (p) => p.photo ? `<span class="pn-av" style="background:url(${p.photo}) 50% 20%/cover"></span>` : `<span class="pn-av" style="--h:${p.hue}">${SIL}</span>`;
   const pnName = (p) => esc(p.first + ' ' + p.last);
   const leftNow = () => (D.status === 'live' ? (D.deadline - performance.now()) / 1000 : D.status === 'paused' ? D.remain / 1000 : secs());
@@ -1565,19 +1570,16 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   function pnRow(p, o = {}) {
     return `<div class="pn-row ${o.sel ? 'sel' : ''} ${o.cls || ''}" ${o.pa ? `data-pa="${o.pa}"` : ''} data-id="${p.id}">${o.n ? `<span class="pn-n">${o.n}</span>` : ''}${pnAv(p)}<span class="pn-nm"><b>${pnName(p)}</b><small>HCP ${p.hcp != null ? p.hcp.toFixed(1) : '-'}${p.nick ? ' · “' + esc(p.nick) + '”' : ''}${o.sub ? ' · ' + o.sub : ''}</small></span>${o.act || ''}</div>`;
   }
-  function poolRows(role, forCaptain) {
-    const u = PH.ui[role], mine = canPickAs(role);
+  function poolRows(id) {
+    const u = PH.ui[id], team = PH.role[id], mine = canPickAs(id);
     let list = avail().filter((p) => !u.q || (p.first + ' ' + p.last + ' ' + (p.nick || '')).toLowerCase().includes(u.q.toLowerCase()));
     list = list.sort((a, b) => (u.sort === 'az' ? a.last.localeCompare(b.last) : a.hcp - b.hcp));
     if (!list.length) return '<p class="pn-note">No players match.</p>';
-    return list.map((p) => {
-      const inQ = forCaptain && D.queues[role].includes(p.id);
-      return pnRow(p, { sel: forCaptain && u.sel === p.id, pa: forCaptain && mine ? 'sel' : '', cls: forCaptain && !mine ? 'nope' : '', act: forCaptain ? `<button class="pn-q ${inQ ? 'on' : ''}" data-pa="q" data-id="${p.id}" aria-label="${inQ ? 'Remove from' : 'Add to'} auto-pick queue">${inQ ? '✓' : '+'}</button>` : '' });
-    }).join('');
+    return list.map((p) => { const inQ = D.queues[team].includes(p.id);
+      return pnRow(p, { sel: u.sel === p.id, pa: mine ? 'sel' : '', cls: mine ? '' : 'nope', act: `<button class="pn-q ${inQ ? 'on' : ''}" data-pa="q" data-id="${p.id}" aria-label="${inQ ? 'Remove from' : 'Add to'} auto-pick queue">${inQ ? '✓' : '+'}</button>` }); }).join('');
   }
-  function canPickAs(role) { return role !== 'spec' && PH.auth[role] && D.status === 'live' && slotOf(D.cur).team === role; }
-  function bodyFor(role, tab) {
-    const u = PH.ui[role];
+  function bodyFor(id, tab) {
+    const u = PH.ui[id], role = PH.role[id];
     if (role === 'spec') {
       if (tab === 'board') return '<div class="pn-h">The 18 picks</div>' + ORD.map((o) => { const pk = D.picks.find((x) => x.overall === o.overall), p = pk && byId[pk.id];
         return `<div class="pn-row ${pk ? 't-' + o.team : ''} ${!pk && o.overall === D.cur && D.status !== 'complete' && D.status !== 'ready' ? 'sel' : ''}" style="--tc:var(--${o.team});${pk ? '' : 'opacity:.55;'}cursor:default"><span class="pn-n">#${o.overall}</span>${p ? pnAv(p) : '<span class="pn-av"></span>'}<span class="pn-nm"><b>${p ? pnName(p) : TEAMNAME[o.team]}</b><small>${p ? TEAMNAME[o.team] + ' · HCP ' + p.hcp.toFixed(1) + (pk.auto ? ' · AUTO' : '') : 'Round ' + o.round + (o.overall === 18 ? ' · Mr. Irrelevant' : '')}</small></span></div>`; }).join('');
@@ -1585,106 +1587,116 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
       return `<div class="pn-h">Available · ${avail().length} left</div>` + avail().sort((a, b) => a.hcp - b.hcp).map((p) => pnRow(p, { cls: 'nope' })).join('');
     }
     if (tab === 'pool') {
-      const mine = canPickAs(role), sel = mine && u.sel && byId[u.sel] && !D.picks.some((x) => x.id === u.sel) ? byId[u.sel] : null;
+      const mine = canPickAs(id), sel = mine && u.sel && byId[u.sel] && !D.picks.some((x) => x.id === u.sel) ? byId[u.sel] : null;
       const selBox = sel ? `<div class="pn-sel"><h4>${pnName(sel)}</h4><div class="k">${sel.nick ? '“' + esc(sel.nick) + '” · ' : ''}HCP ${sel.hcp.toFixed(1)}</div><div class="k">Known for</div><p>${esc(sel.known || '')}</p><div class="k">Hot take</div><p>${esc(sel.hot || '')}</p></div>` : '';
-      return `<input class="pn-search" data-pa="search" placeholder="Search players" value="${esc(u.q)}" aria-label="Search players"><div class="pn-sort"><span>Sort</span><button data-pa="sort" data-v="hcp" aria-pressed="${u.sort === 'hcp'}">Handicap</button><button data-pa="sort" data-v="az" aria-pressed="${u.sort === 'az'}">A to Z</button></div>${selBox}<div class="pn-list">${poolRows(role, true)}</div>`;
+      return `<input class="pn-search" data-pa="search" placeholder="Search players" value="${esc(u.q)}" aria-label="Search players"><div class="pn-sort"><span>Sort</span><button data-pa="sort" data-v="hcp" aria-pressed="${u.sort === 'hcp'}">Handicap</button><button data-pa="sort" data-v="az" aria-pressed="${u.sort === 'az'}">A to Z</button></div>${selBox}<div class="pn-list">${poolRows(id)}</div>`;
     }
     if (tab === 'team') return `<div class="pn-h">${TEAMNAME[role]} · ${1 + teamPicks(role).length} of 10</div>` + pnRow(CAPTS[role], { cls: 't-' + role, n: 'C', sub: 'you' }) + teamPicks(role).map((pk) => pnRow(byId[pk.id], { cls: 't-' + role, n: '#' + pk.overall })).join('') + `<p class="pn-note">${10 - 1 - teamPicks(role).length} spots to fill.</p>`;
-    // queue
-    const q = D.queues[role].filter((id) => !D.picks.some((x) => x.id === id));
-    return `<p class="pn-note">If your clock runs out, the first available player here is picked for you. After that, the lowest handicap. Add players with the + button in the Pool tab.</p>` + (q.length ? q.map((id, i) => pnRow(byId[id], { n: i + 1, cls: i === 0 ? 'sel' : '', act: `<span class="pn-mv"><button data-pa="qup" data-id="${id}" aria-label="Move up">▲</button><button data-pa="qdn" data-id="${id}" aria-label="Move down">▼</button><button data-pa="qrm" data-id="${id}" aria-label="Remove">✕</button></span>` })).join('') : '<p class="pn-note">Your queue is empty.</p>');
+    const q = D.queues[role].filter((pid) => !D.picks.some((x) => x.id === pid));
+    return `<p class="pn-note">If your clock runs out, the first available player here is picked for you. After that, the lowest handicap. Add players with the + button in the Pool tab.</p>` + (q.length ? q.map((pid, i) => pnRow(byId[pid], { n: i + 1, cls: i === 0 ? 'sel' : '', act: `<span class="pn-mv"><button data-pa="qup" data-id="${pid}" aria-label="Move up">▲</button><button data-pa="qdn" data-id="${pid}" aria-label="Move down">▼</button><button data-pa="qrm" data-id="${pid}" aria-label="Remove">✕</button></span>` })).join('') : '<p class="pn-note">Your queue is empty.</p>');
   }
-  function drawPin(role, el, shake) {
-    const p = PH.pin[role], locked = p.lock > Date.now(), tmn = role;
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map((k) => `<button class="${k === 'go' ? 'go' : ''}" data-pa="key" data-v="${k}" ${locked ? 'disabled' : ''} aria-label="${k === 'del' ? 'Delete' : k === 'go' ? 'Enter' : k}">${k === 'del' ? '\u232b' : k === 'go' ? '\u2713' : k}</button>`).join('');
-    el.dataset.team = tmn;
-    el.querySelector('.pn-screen').innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><span class="pn-chip">${PROLE_LABEL[role]}</span></div><div class="pn-pinwrap"><div class="pn-pl">Captain sign-in</div><div class="pn-pt">${TEAMNAME[role]}</div><div class="pn-dots ${shake ? 'shake' : ''}">${Array.from({ length: Math.max(4, p.v.length) }, (_, i) => `<i class="${i < p.v.length ? 'f' : ''}"></i>`).join('')}</div><div class="pn-pm">${esc(locked ? 'Too many tries. Try again in ' + Math.ceil((p.lock - Date.now()) / 1000) + 's.' : p.msg)}</div><div class="pn-keys">${keys}</div><div class="pn-ph">Demo PIN for this phone: ${DEMO_PINS[role]}</div></div>`;
+
+  /* ----- the one neutral sign-in screen (no team name or color: the PIN decides who you are) ----- */
+  function drawPin(id, el, shake) {
+    const p = PH.pin[id], locked = p.lock > Date.now();
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map((k) => `<button class="${k === 'go' ? 'go' : ''}" data-pa="key" data-v="${k}" ${locked ? 'disabled' : ''} aria-label="${k === 'del' ? 'Delete' : k === 'go' ? 'Enter' : k}">${k === 'del' ? '⌫' : k === 'go' ? '✓' : k}</button>`).join('');
+    el.dataset.team = 'none';
+    el.querySelector('.pn-screen').innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><button class="pn-so" data-pa="cancel">Cancel</button></div><div class="pn-pinwrap"><div class="pn-pl">Captain or commissioner</div><div class="pn-pt">Sign in</div><div class="pn-dots ${shake ? 'shake' : ''}">${Array.from({ length: Math.max(4, p.v.length) }, (_, i) => `<i class="${i < p.v.length ? 'f' : ''}"></i>`).join('')}</div><div class="pn-pm">${esc(locked ? 'Too many tries. Try again in ' + Math.ceil((p.lock - Date.now()) / 1000) + 's.' : p.msg || 'Enter your PIN')}</div><div class="pn-keys">${keys}</div></div>`;
   }
-  function drawPhone(role) {
-    if (!D || !ORD.length) return; const el = $('pn-' + role); if (!el) return;
-    if (role !== 'spec' && !PH.auth[role]) { drawPin(role, el); return; }
-    const u = PH.ui[role], st = D.status;
+  function drawCommish(id, el) {
+    el.dataset.team = 'none';
+    el.querySelector('.pn-screen').innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><span class="pn-top-r"><button class="pn-so" data-pa="signout">Sign out</button><span class="pn-chip">Commissioner</span></span></div><div class="pn-pinwrap"><div class="pn-pl">Signed in</div><div class="pn-pt">Commissioner</div><div class="pn-pm" style="color:var(--muted);min-height:0">Your controls (start, pause, undo, scenes, change a PIN) live on the computer you share on Zoom. A phone view for them is not designed yet.</div></div>`;
+  }
+
+  function drawPhone(id) {
+    if (!D || !ORD.length) return; const el = $('pn-' + id); if (!el) return; const role = PH.role[id], u = PH.ui[id], pn = PH.pin[id], st = D.status;
+    $('cap-' + id).textContent = `Phone ${PIDS.indexOf(id) + 1} · ${PROLE_LABEL[role]}`;
+    if (role === 'spec' && pn.open) { drawPin(id, el); return; }
+    if (role === 'commish') { drawCommish(id, el); return; }
     const sl = slotOf(D.cur), active = ['live', 'paused', 'locked', 'reveal'].includes(st), clockTeam = active ? sl.team : null;
-    const mine = canPickAs(role), tm = clockTeam || (role === 'spec' ? 'blue' : role); el.dataset.team = tm;
+    const mine = canPickAs(id), tm = clockTeam || (role === 'spec' ? 'blue' : role); el.dataset.team = tm;
     const locked = st === 'locked' || st === 'reveal';
     let nextTxt = '';
-    if (sl && active) { if (role === 'spec') { const nx = D.cur < 18 ? slotOf(D.cur + 1) : null; nextTxt = nx ? `Next: ${TEAMNAME[nx.team]} (#${nx.overall})` : 'Last pick'; } else if (!mine) { const nxt = ORD.find((o) => o.overall >= D.cur && o.team === role); nextTxt = nxt ? (nxt.overall === D.cur + 1 ? 'You are up next' : `You pick in ${nxt.overall - D.cur} (#${nxt.overall})`) : 'Your picks are done'; } }
+    if (active) { if (role === 'spec') { const nx = D.cur < 18 ? slotOf(D.cur + 1) : null; nextTxt = nx ? `Next: ${TEAMNAME[nx.team]} (#${nx.overall})` : 'Last pick'; } else if (!mine) { const nxt = ORD.find((o) => o.overall >= D.cur && o.team === role); nextTxt = nxt ? (nxt.overall === D.cur + 1 ? 'You are up next' : `You pick in ${nxt.overall - D.cur} (#${nxt.overall})`) : 'Your picks are done'; } }
     let clock;
     if (st === 'ready') clock = `<div class="pn-clock"><div class="l">The draft starts soon</div><div class="big">${role === 'spec' ? 'You are in' : 'Captain, you are in'}</div><div class="f">Waiting for the commissioner</div></div>`;
     else if (st === 'complete') clock = `<div class="pn-clock"><div class="l">Draft complete</div><div class="big">Teams are set</div><div class="f">${role === 'spec' ? 'See the Teams tab' : 'See My team'}</div></div>`;
     else clock = `<div class="pn-clock ${mine ? 'mine' : ''}"><div class="l">${mine ? 'You are on the clock' : TEAMNAME[clockTeam] + ' is on the clock'}</div><div class="t"><div class="tm ${locked ? 'lock' : ''}" data-pclock>${locked ? 'Pick is in' : fmtClock(leftNow())}</div><div class="tn">#${sl.overall}</div></div><div class="pn-bar"><i data-pbar style="width:${Math.max(0, leftNow() / secs() * 100)}%"></i></div><div class="f">Round ${sl.round}${nextTxt ? ' · ' + nextTxt : ''}${sl.overall === 18 ? ' · Mr. Irrelevant' : ''}</div></div>`;
     const tabs = PTABS[role], tab = tabs.some((x) => x[0] === u.tab) ? u.tab : tabs[0][0];
-    const sel = role !== 'spec' && u.sel && byId[u.sel] && !D.picks.some((x) => x.id === u.sel) ? byId[u.sel] : null;
+    const sel = isCaptain(id) && u.sel && byId[u.sel] && !D.picks.some((x) => x.id === u.sel) ? byId[u.sel] : null;
     let foot;
     if (role === 'spec') foot = `<div class="pn-react">${REACT.map((e) => `<button data-pa="react" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>`;
     else if (mine) foot = `<button class="pn-confirm" data-pa="confirm" ${sel ? '' : 'disabled'}>${sel ? 'Confirm ' + esc(sel.last) : 'Tap a player'}</button>`;
     else foot = `<div class="pn-wait">${st === 'ready' ? 'Waiting for the draft to start' : st === 'complete' ? 'The draft is over' : locked ? 'The pick is in. Watch the big screen.' : 'Not your pick yet. Scout the pool and set your queue.'}</div>`;
     const scr = el.querySelector('.pn-screen'), kept = scr.querySelector('.pn-body'), top = kept ? kept.scrollTop : 0;
-    const active0 = document.activeElement, hadFocus = active0 && active0.classList && active0.classList.contains('pn-search') && el.contains(active0), caret = hadFocus ? active0.selectionStart : 0;
-    scr.innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><span class="pn-top-r">${role === 'spec' ? '' : '<button class="pn-so" data-pa="signout">Sign out</button>'}<span class="pn-chip">${PROLE_LABEL[role]}</span></span></div>${clock}<div class="pn-tabs">${tabs.map((x) => `<button data-pa="tab" data-v="${x[0]}" aria-pressed="${x[0] === tab}">${x[1]}</button>`).join('')}</div><div class="pn-body">${bodyFor(role, tab)}</div><div class="pn-foot">${foot}</div>`;
-    const nb = scr.querySelector('.pn-body'); nb.scrollTop = top;
+    const a0 = document.activeElement, hadFocus = a0 && a0.classList && a0.classList.contains('pn-search') && el.contains(a0), caret = hadFocus ? a0.selectionStart : 0;
+    const right = role === 'spec' ? '<button class="pn-so" data-pa="opensign">Captain sign-in</button>' : '<button class="pn-so" data-pa="signout">Sign out</button>';
+    scr.innerHTML = `<div class="pn-top"><span class="pn-brand">Draft Night <i></i></span><span class="pn-top-r">${right}<span class="pn-chip">${PROLE_LABEL[role]}</span></span></div>${clock}<div class="pn-tabs">${tabs.map((x) => `<button data-pa="tab" data-v="${x[0]}" aria-pressed="${x[0] === tab}">${x[1]}</button>`).join('')}</div><div class="pn-body">${bodyFor(id, tab)}</div><div class="pn-foot">${foot}</div>`;
+    scr.querySelector('.pn-body').scrollTop = top;
     if (hadFocus) { const si = scr.querySelector('.pn-search'); if (si) { si.focus(); si.setSelectionRange(caret, caret); } }
-    $('pBot') && 0;
   }
-  const PROLE_LABEL = { spec: 'Watching', blue: 'Blue captain', green: 'Green captain' };
 
   /* ----- overlays: the pick-is-in and the card, held back by the Zoom lag ----- */
-  const setOver = (role, html) => { const o = $('pnov-' + role); o.innerHTML = html; o.classList.toggle('on', !!html); };
-  const clearOver = () => { PH.t.forEach(clearTimeout); PH.t = []; ROLES.forEach((r) => setOver(r, '')); };
+  const setOver = (id, html) => { const o = $('pnov-' + id); o.innerHTML = html; o.classList.toggle('on', !!html); };
+  const clearOver = () => { PH.t.forEach(clearTimeout); PH.t = []; PIDS.forEach((i) => setOver(i, '')); };
   const lockHTML = (slot) => `<div class="ban">The pick is in</div><div class="sub2">${TEAMNAME[slot.team]} selects…</div>`;
   Object.assign(PHK, {
-    draw() { ROLES.forEach(drawPhone); const st = D.status; $('pStart').disabled = st !== 'ready'; $('pPause').disabled = !(st === 'live' || st === 'paused'); $('pPause').textContent = st === 'paused' ? 'Resume' : 'Pause'; $('pUndo').disabled = !(D.picks.length && (st === 'live' || st === 'paused')); },
+    draw() { PIDS.forEach(drawPhone); const st = D.status; $('pStart').disabled = st !== 'ready'; $('pPause').disabled = !(st === 'live' || st === 'paused'); $('pPause').textContent = st === 'paused' ? 'Resume' : 'Pause'; $('pUndo').disabled = !(D.picks.length && (st === 'live' || st === 'paused')); },
     paint(left) { document.querySelectorAll('[data-pclock]').forEach((e) => { if (D.status === 'live') { e.textContent = fmtClock(left); e.classList.toggle('hot', left <= 10 && left > 0); } }); document.querySelectorAll('[data-pbar]').forEach((e) => { e.style.width = Math.max(0, left / secs() * 100) + '%'; }); },
-    lock(slot, byRole, p) {
+    lock(slot, byId, p) {
       clearOver();
-      ROLES.forEach((r) => {
-        if (r === byRole) setOver(r, `<div class="you">Your pick is in<small>${p ? pnName(p) : ''}. Watch the big screen.</small></div>`);
-        else PH.t.push(setTimeout(() => setOver(r, lockHTML(slot)), PH.delay));
+      PIDS.forEach((i) => {
+        if (i === byId) setOver(i, `<div class="you">Your pick is in<small>${p ? pnName(p) : ''}. Watch the big screen.</small></div>`);
+        else PH.t.push(setTimeout(() => setOver(i, lockHTML(slot)), PH.delay));
       });
     },
     card(slot, p) {
-      ROLES.forEach((r) => PH.t.push(setTimeout(() => {
+      PIDS.forEach((i) => PH.t.push(setTimeout(() => {
         const irr = slot.overall === 18, first = slot.overall === 1;
-        setOver(r, cardHTML(p, { team: slot.team, pick: slot, irr, cw: '64cqw' }) + (first || irr ? `<div class="stampp">${first ? 'First overall' : 'Mr. Irrelevant'}</div>` : ''));
-        $('pn-' + r).dataset.team = slot.team;
+        setOver(i, cardHTML(p, { team: slot.team, pick: slot, irr, cw: '64cqw' }) + (first || irr ? `<div class="stampp">${first ? 'First overall' : 'Mr. Irrelevant'}</div>` : ''));
+        $('pn-' + i).dataset.team = slot.team;
       }, PH.delay)));
     },
     commit() { clearOver(); },
-    reset() { clearOver(); ROLES.forEach((r) => { if (PH.ui[r].sel !== undefined && r !== 'spec') PH.ui[r].sel = null; }); },
+    reset() { clearOver(); PIDS.forEach((i) => { PH.ui[i].sel = null; }); },
   });
 
   /* ----- phone interactions ----- */
-  function phoneRole(node) { const f = node.closest('.pn'); return f ? f.id.replace('pn-', '') : null; }
+  const phoneId = (node) => { const f = node.closest('.pn'); return f ? f.id.replace('pn-', '') : null; };
   $('phones').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-pa]'); if (!b) return; const role = phoneRole(b); if (!role) return; const a = b.dataset.pa, u = PH.ui[role]; audio();
+    const b = e.target.closest('[data-pa]'); if (!b) return; const id = phoneId(b); if (!id) return; const a = b.dataset.pa, u = PH.ui[id], pn = PH.pin[id]; audio();
+    if (a === 'opensign') { pn.open = true; pn.v = ''; pn.msg = ''; drawPhone(id); return; }
+    if (a === 'cancel') { pn.open = false; pn.v = ''; pn.msg = ''; drawPhone(id); return; }
     if (a === 'key') {
-      const p = PH.pin[role]; if (p.lock > Date.now()) return; const k = b.dataset.v; p.msg = '';
-      if (k === 'del') p.v = p.v.slice(0, -1);
+      if (pn.lock > Date.now()) return; const k = b.dataset.v; pn.msg = '';
+      if (k === 'del') pn.v = pn.v.slice(0, -1);
       else if (k === 'go') {
-        if (p.v.length < 4) { p.msg = 'PINs are 4 to 8 digits.'; drawPin(role, $('pn-' + role), true); return; }
-        if (p.v === DEMO_PINS[role]) { PH.auth[role] = true; p.v = ''; p.fails = 0; p.msg = ''; play('land'); drawPhone(role); PHK.draw(); return; }
-        p.fails++; p.v = ''; play('hit1');
-        if (p.fails >= 5) { p.lock = Date.now() + 30000; p.fails = 0; setTimeout(() => PHK.draw(), 30100); const iv = setInterval(() => { if (PH.pin[role].lock <= Date.now()) clearInterval(iv); if (!PH.auth[role]) drawPhone(role); }, 1000); }
-        else p.msg = `That PIN did not work. ${5 - p.fails} ${5 - p.fails === 1 ? 'try' : 'tries'} left.`;
-        drawPin(role, $('pn-' + role), true); return;
-      } else if (p.v.length < 8) p.v += k;
-      drawPin(role, $('pn-' + role)); return;
+        if (pn.v.length < 4) { pn.msg = 'PINs are 4 to 8 digits.'; drawPin(id, $('pn-' + id), true); return; }
+        const hit = ['blue', 'green', 'commissioner'].find((r) => DEMO_PINS[r] === pn.v);   // the server finds the role from the PIN alone
+        if (hit) { PH.role[id] = hit === 'commissioner' ? 'commish' : hit; pn.open = false; pn.v = ''; pn.fails = 0; u.sel = null; u.tab = hit === 'commissioner' ? 'board' : 'pool'; play('land'); PHK.draw(); return; }
+        pn.fails++; pn.v = ''; play('hit1');
+        if (pn.fails >= 5) { pn.lock = Date.now() + 30000; pn.fails = 0; const iv = setInterval(() => { if (pn.lock <= Date.now() || !pn.open) clearInterval(iv); if (pn.open) drawPhone(id); }, 1000); }
+        else pn.msg = `That PIN did not work. ${5 - pn.fails} ${5 - pn.fails === 1 ? 'try' : 'tries'} left.`;
+        drawPin(id, $('pn-' + id), true); return;
+      } else if (pn.v.length < 8) pn.v += k;
+      drawPin(id, $('pn-' + id)); return;
     }
-    if (a === 'signout') { PH.auth[role] = false; PH.pin[role].msg = ''; PH.ui[role].sel = null; drawPhone(role); return; }
-    if (a === 'tab') { u.tab = b.dataset.v; drawPhone(role); }
-    else if (a === 'sort') { u.sort = b.dataset.v; drawPhone(role); }
-    else if (a === 'sel') { if (!canPickAs(role)) return; u.sel = b.dataset.id; drawPhone(role); }
-    else if (a === 'q') { e.stopPropagation(); const q = D.queues[role], i = q.indexOf(b.dataset.id); if (i >= 0) q.splice(i, 1); else q.push(b.dataset.id); drawPhone(role); }
-    else if (a === 'qup' || a === 'qdn') { const q = D.queues[role], i = q.indexOf(b.dataset.id), j = a === 'qup' ? i - 1 : i + 1; if (i >= 0 && j >= 0 && j < q.length) { [q[i], q[j]] = [q[j], q[i]]; drawPhone(role); } }
-    else if (a === 'qrm') { const q = D.queues[role], i = q.indexOf(b.dataset.id); if (i >= 0) q.splice(i, 1); drawPhone(role); }
-    else if (a === 'confirm') { if (!canPickAs(role) || !u.sel) return; if (D.picks.some((x) => x.id === u.sel)) { u.sel = null; drawPhone(role); return; } const id = u.sel; u.sel = null; doPick(id, false, role); }
-    else if (a === 'react') { reactFrom(role, b.dataset.e); }
+    if (a === 'signout') { PH.role[id] = 'spec'; u.tab = 'board'; u.sel = null; pn.open = false; PHK.draw(); return; }
+    const team = PH.role[id];
+    if (a === 'tab') { u.tab = b.dataset.v; drawPhone(id); }
+    else if (a === 'sort') { u.sort = b.dataset.v; drawPhone(id); }
+    else if (a === 'sel') { if (!canPickAs(id)) return; u.sel = b.dataset.id; drawPhone(id); }
+    else if (a === 'q') { e.stopPropagation(); const q = D.queues[team], i = q.indexOf(b.dataset.id); if (i >= 0) q.splice(i, 1); else q.push(b.dataset.id); drawPhone(id); }
+    else if (a === 'qup' || a === 'qdn') { const q = D.queues[team], i = q.indexOf(b.dataset.id), j = a === 'qup' ? i - 1 : i + 1; if (i >= 0 && j >= 0 && j < q.length) { [q[i], q[j]] = [q[j], q[i]]; drawPhone(id); } }
+    else if (a === 'qrm') { const q = D.queues[team], i = q.indexOf(b.dataset.id); if (i >= 0) q.splice(i, 1); drawPhone(id); }
+    else if (a === 'confirm') { if (!canPickAs(id) || !u.sel) return; if (D.picks.some((x) => x.id === u.sel)) { u.sel = null; drawPhone(id); return; } const pid = u.sel; u.sel = null; doPick(pid, false, id); }
+    else if (a === 'react') { reactFrom(id, b.dataset.e); }
   });
-  $('phones').addEventListener('input', (e) => { const i = e.target.closest('[data-pa="search"]'); if (!i) return; const role = phoneRole(i); PH.ui[role].q = i.value; drawPhone(role); });
-  function reactFrom(role, emoji) {
+  $('phones').addEventListener('input', (e) => { const i = e.target.closest('[data-pa="search"]'); if (!i) return; const id = phoneId(i); PH.ui[id].q = i.value; drawPhone(id); });
+  function reactFrom(id, emoji) {
     const now = performance.now(); if (now - PH.lastFl < 250) return; PH.lastFl = now;
     const mk = (cls, host) => { const n = document.createElement('span'); n.className = cls; n.textContent = emoji; n.style.left = (10 + Math.random() * 80) + '%'; n.style.setProperty('--dx', ((Math.random() - .5) * 18) + 'cqw'); host.appendChild(n); setTimeout(() => n.remove(), 3200); };
-    mk('fl', $('pnfl-' + role)); mk('sfl', $('stReact')); play('whoosh');
+    mk('fl', $('pnfl-' + id)); mk('sfl', $('stReact')); play('whoosh');
   }
 
   /* ----- controls on the phones tab ----- */
@@ -1695,14 +1707,14 @@ canvas.fx { position:absolute; inset:0; width:100%; height:100%; z-index:7; poin
   });
   $('pUndo').addEventListener('click', () => { if (!D.picks.length || !(D.status === 'live' || D.status === 'paused')) return; clearInterval(clockTimer); const last = D.picks.pop(); D.cur = last.overall; D.sel = null; startClock(); });
   $('pReset').addEventListener('click', () => { $('bReset').click(); });
-  $('pSignOut').addEventListener('click', () => { ['blue', 'green'].forEach((r) => { PH.auth[r] = false; PH.pin[r].v = ''; PH.pin[r].msg = ''; PH.ui[r].sel = null; }); PHK.draw(); });
+  $('pSignOut').addEventListener('click', () => { PIDS.forEach((i) => { PH.role[i] = 'spec'; PH.pin[i].open = false; PH.pin[i].v = ''; PH.ui[i].sel = null; PH.ui[i].tab = 'board'; }); PHK.draw(); });
   $('pBot').addEventListener('change', (e) => { PH.bot = e.target.value; if (D.status === 'live') maybeAuto(); });
   $('pLag').addEventListener('change', (e) => { PH.delay = +e.target.value; });
   $('pClock').addEventListener('change', (e) => { $('clockSecs').value = e.target.value; $('clockSecs').dispatchEvent(new Event('change')); });
   $('clockSecs').addEventListener('change', () => { $('pClock').value = $('clockSecs').value; });
   seg('len4', (v) => { SCALE = +v; document.querySelectorAll('#len button, #len2 button, #len3 button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
   PHK.draw();
-  PH.signIn = (r) => { PH.auth[r] = true; PHK.draw(); };
+  PH.signIn = (id, role) => { PH.role[id] = role; PH.ui[id].tab = role === 'spec' ? 'board' : 'pool'; PHK.draw(); };
   window.__ph = PH;
 
 })();
